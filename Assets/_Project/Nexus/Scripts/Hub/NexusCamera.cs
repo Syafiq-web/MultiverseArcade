@@ -25,13 +25,35 @@ namespace MultiverseArcade.Nexus.Hub
         private float _yaw;
         private float _titleBlend = 0f; // 1 = penuh di orbit title
         private Transform _framePortal;
+        private float _frameFraction;
+
+        // Override pose untuk sinematik (Portal Dive). Blend 0 = kamera normal, 1 = pose override penuh.
+        private Vector3 _overridePos;
+        private Quaternion _overrideRot;
+        private float _overrideBlend;
 
         public bool TitleMode { get; set; }
 
         public void Configure(Transform target) => _target = target;
 
         /// <summary>Portal yang sedang didekati; null bila tidak ada.</summary>
-        public void SetFramingTarget(Transform portal) => _framePortal = portal;
+        public void SetFramingTarget(Transform portal) => SetFramingTarget(portal, _portalFraming);
+
+        /// <summary>fraction 0..1: seberapa jauh titik fokus digeser dari pemain ke target (mis. lirikan ke Core).</summary>
+        public void SetFramingTarget(Transform target, float fraction)
+        {
+            _framePortal = target;
+            _frameFraction = fraction;
+        }
+
+        public void SetOverride(Vector3 position, Quaternion rotation, float blend)
+        {
+            _overridePos = position;
+            _overrideRot = rotation;
+            _overrideBlend = Mathf.Clamp01(blend);
+        }
+
+        public void ClearOverride() => _overrideBlend = 0f;
 
         public void SnapToTarget()
         {
@@ -53,7 +75,7 @@ namespace MultiverseArcade.Nexus.Hub
 
             Vector3 desired = _target.position;
             if (_framePortal != null)
-                desired = Vector3.Lerp(desired, _framePortal.position, _portalFraming);
+                desired = Vector3.Lerp(desired, _framePortal.position, _frameFraction);
 
             _focus = Vector3.SmoothDamp(_focus, desired, ref _focusVel, _smoothTime);
 
@@ -73,7 +95,13 @@ namespace MultiverseArcade.Nexus.Hub
             Vector3 pivot = Vector3.Lerp(_focus, Vector3.zero, _titleBlend);
 
             Quaternion rot = Quaternion.Euler(pitch, _yaw, 0f);
-            transform.SetPositionAndRotation(pivot - rot * Vector3.forward * dist + Vector3.up * 0.8f, rot);
+            Vector3 pos = pivot - rot * Vector3.forward * dist + Vector3.up * 0.8f;
+            if (_overrideBlend > 0f)
+            {
+                pos = Vector3.Lerp(pos, _overridePos, _overrideBlend);
+                rot = Quaternion.Slerp(rot, _overrideRot, _overrideBlend);
+            }
+            transform.SetPositionAndRotation(pos, rot);
         }
     }
 }

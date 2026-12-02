@@ -35,6 +35,14 @@ namespace MultiverseArcade.Nexus.Hub
         private MaterialPropertyBlock _mpb;
         private float _previewAlpha;
         private float _pulse;
+        private float _flash; // 1 -> 0: kilatan aksen saat Sigil baru menyala
+
+        /// <summary>Titik tengah permukaan portal (target kamera Portal Dive).</summary>
+        public Vector3 SurfaceCenter => _surface != null ? _surface.transform.position : transform.position + Vector3.up * 2f;
+        public Color ThemeColor => _info != null ? _info.themeColor : Color.white;
+
+        /// <summary>Kilatkan bingkai portal (Sigil baru, GDD v3.0 bagian 3.2 langkah 6).</summary>
+        public void FlashAccents() => _flash = 1f;
 
         public GameInfo Info => _info;
         public string GameId => _info != null ? _info.id : string.Empty;
@@ -97,7 +105,8 @@ namespace MultiverseArcade.Nexus.Hub
             float speed = State == PortalState.Resonating ? 3.2f : 1.6f;
             float depth = State == PortalState.Resonating ? 0.45f : 0.2f;
             _pulse += Time.deltaTime * speed;
-            ApplyColor(1f + Mathf.Sin(_pulse) * depth);
+            _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 0.8f);
+            ApplyColor(1f + Mathf.Sin(_pulse) * depth + _flash * 4f);
         }
 
         private void ApplyColor(float intensity)
@@ -119,7 +128,7 @@ namespace MultiverseArcade.Nexus.Hub
             {
                 if (r == null) continue;
                 r.GetPropertyBlock(_mpb);
-                _mpb.SetColor(EmissionId, State == PortalState.Sealed ? Color.black : baseColor * 0.8f);
+                _mpb.SetColor(EmissionId, State == PortalState.Sealed ? Color.black : baseColor * (0.8f + _flash * 5f));
                 r.SetPropertyBlock(_mpb);
             }
         }

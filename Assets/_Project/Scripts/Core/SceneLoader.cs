@@ -20,6 +20,8 @@ namespace MultiverseArcade.Core
 
         private bool _isLoading = false;
         public bool IsLoading => _isLoading;
+        /// <summary>Scene tujuan load terakhir (dipakai overlay loading untuk warna dimensi).</summary>
+        public string TargetScene { get; private set; }
 
         private void Awake()
         {
@@ -79,6 +81,7 @@ namespace MultiverseArcade.Core
             // masih menunggu sebelum memicu OnSceneLoadCompleted. Tanpa ini, event basi itu bisa menimpa state load baru.
             ForceResetLoading();
 
+            TargetScene = sceneName;
             EventBus.RaiseSceneLoadRequested(sceneName);
             StartCoroutine(LoadSceneRoutine(sceneName));
         }

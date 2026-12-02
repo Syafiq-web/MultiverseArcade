@@ -25,6 +25,7 @@ namespace MultiverseArcade.Nexus.Hub
         [SerializeField] private CanvasGroup _escMenu;
         [SerializeField] private Button _resumeButton;
         [SerializeField] private Button _quitButton;
+        [SerializeField] private NexusTransitions _transitions;
         [SerializeField] private float _interactRadius = 3f;
 
         // Saat scene Nexus dibuka langsung di Editor (tanpa Bootstrap), title tetap tampil sekali.
@@ -35,12 +36,21 @@ namespace MultiverseArcade.Nexus.Hub
 
         public bool InTitle { get; private set; }
         public bool IsEntering { get; private set; }
+        /// <summary>Sinematik (Dive/Return/panel hadiah) sedang berjalan; input jelajah nonaktif.</summary>
+        public bool IsBusy => IsEntering || (_transitions != null && _transitions.IsPlaying);
+
+        public void DismissRewardPanel()
+        {
+            if (_transitions != null && _transitions.RewardPanel != null) _transitions.RewardPanel.Dismiss();
+        }
         public WandererController Wanderer => _wanderer;
         public Portal[] Portals => _portals;
 
         public void Configure(WandererController wanderer, NexusCamera cam, Transform spawnPad, Portal[] portals,
-            NexusHUD hud, QuickJumpMenu quickJump, CanvasGroup titleGroup, CanvasGroup escMenu, Button resume, Button quit)
+            NexusHUD hud, QuickJumpMenu quickJump, CanvasGroup titleGroup, CanvasGroup escMenu, Button resume, Button quit,
+            NexusTransitions transitions)
         {
+            _transitions = transitions;
             _wanderer = wanderer;
             _camera = cam;
             _spawnPad = spawnPad;
@@ -78,19 +88,32 @@ namespace MultiverseArcade.Nexus.Hub
             string resonating = ResolveResonance();
             foreach (var p in _portals) p.Refresh(resonating, save);
 
-            PlaceWanderer();
-            _camera.SnapToTarget();
-
             _quickJump.Bind(_portals, p => EnterPortal(p));
             _resumeButton.onClick.AddListener(() => SetEscMenu(false));
             _quitButton.onClick.AddListener(Quit);
 
-            ShowPendingReward(save);
+            RewardReceipt? receipt = MetaProgression.Instance != null ? MetaProgression.Instance.ConsumePendingReceipt() : null;
+            Portal origin = InTitle ? null : FindPortal(GameManager.Instance != null ? GameManager.Instance.LastExitedGameId : null);
+
+            if (origin != null && _transitions != null)
+            {
+                // Kembali dari game: Return Sequence menangani posisi, flash, dan panel hadiah.
+                StartCoroutine(_transitions.Return(origin, receipt, save, null));
+                return;
+            }
+
+            _wanderer.Teleport(_spawnPad.position, _spawnPad.rotation);
+            _camera.SnapToTarget();
+            _hud.SetShards(save != null ? save.shards : 0);
         }
 
         private void Update()
         {
-            if (IsEntering) return;
+            if (IsBusy)
+            {
+                _hud.SetPrompt(null);
+                return;
+            }
 
             if (InTitle)
             {
@@ -154,10 +177,15 @@ namespace MultiverseArcade.Nexus.Hub
             _quickJump.SetOpen(false);
             _hud.SetPrompt(null);
 
-            // M3 menambahkan Portal Dive (push-in kamera + distorsi) sebelum loading.
+            if (_transitions != null) StartCoroutine(_transitions.Dive(portal, () => LoadGame(portal)));
+            else LoadGame(portal);
+            return true;
+        }
+
+        private static void LoadGame(Portal portal)
+        {
             if (GameManager.Instance != null) GameManager.Instance.LoadGame(portal.GameId);
             else SceneManager.LoadScene(portal.Info.sceneName);
-            return true;
         }
 
         private void UpdateNearestPortal()
@@ -181,15 +209,12 @@ namespace MultiverseArcade.Nexus.Hub
             else _hud.SetPrompt($"{nearest.Info.displayName}  <color=#8A8496>Sealed</color>");
         }
 
-        private void PlaceWanderer()
+        private Portal FindPortal(string gameId)
         {
-            Transform spawn = _spawnPad;
-            string returning = GameManager.Instance != null ? GameManager.Instance.LastExitedGameId : null;
-            if (!InTitle && !string.IsNullOrEmpty(returning))
-                foreach (var p in _portals)
-                    if (string.Equals(p.GameId, returning, System.StringComparison.OrdinalIgnoreCase)) { spawn = p.SpawnPoint; break; }
-
-            _wanderer.Teleport(spawn.position, spawn.rotation);
+            if (string.IsNullOrEmpty(gameId)) return null;
+            foreach (var p in _portals)
+                if (string.Equals(p.GameId, gameId, System.StringComparison.OrdinalIgnoreCase)) return p;
+            return null;
         }
 
         private string ResolveResonance()
@@ -200,26 +225,6 @@ namespace MultiverseArcade.Nexus.Hub
             var ids = new System.Collections.Generic.List<string>();
             foreach (var p in _portals) if (p.Info != null && p.Info.isEnabled) ids.Add(p.Info.id);
             return ResonanceService.Pick(System.DateTime.Now.Date, ids);
-        }
-
-        private void ShowPendingReward(SaveData save)
-        {
-            int shards = save != null ? save.shards : 0;
-            RewardReceipt? receipt = MetaProgression.Instance != null ? MetaProgression.Instance.ConsumePendingReceipt() : null;
-
-            if (receipt == null)
-            {
-                _hud.SetShards(shards);
-                return;
-            }
-
-            // Panel hadiah penuh datang di M3; M2 cukup toast + hitungan naik.
-            var r = receipt.Value;
-            _hud.SetShards(r.shardsAfter, r.shardsBefore);
-            string sigil = r.SigilUpgraded ? $"   Sigil naik ke tier {r.sigilAfter}" : "";
-            string reso = r.breakdown.resonanceApplied ? "   (Resonansi x2)" : "";
-            _hud.ShowToast(r.breakdown.earlyQuit ? "Keluar terlalu cepat: tidak ada Shards."
-                : $"+{r.breakdown.total} Shards{reso}{sigil}", 4f);
         }
 
         private void SetEscMenu(bool open)

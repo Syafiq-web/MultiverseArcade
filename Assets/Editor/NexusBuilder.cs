@@ -28,6 +28,7 @@ namespace MultiverseArcade.EditorTools
         private const string SCENE_BOOTSTRAP = "Assets/_Project/Scenes/Bootstrap.unity";
         private const string REGISTRY_PATH = "Assets/_Project/Data/GameRegistry.asset";
         private const string MAT_DIR = "Assets/_Project/Nexus/Materials";
+        private const string PROFILE_DIR = "Assets/_Project/Nexus/Settings";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -74,7 +75,7 @@ namespace MultiverseArcade.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SetupEnvironment();
 
-            BuildPlatform(mats);
+            Transform coreCrystal = BuildPlatform(mats);
             Transform spawnPad = BuildSpawnPad(mats);
             Portal[] portals = BuildPortals(registry, mats);
             BuildKiosk("PrizeCounter", "Prize Counter", new Vector3(-8f, 0f, -7.5f), mats);
@@ -82,11 +83,16 @@ namespace MultiverseArcade.EditorTools
 
             WandererController wanderer = BuildWanderer(spawnPad, mats);
             NexusCamera cam = BuildCamera(wanderer.transform);
-            BuildUI(out var hud, out var quickJump, out var title, out var esc, out var resume, out var quit);
+            BuildUI(out var hud, out var quickJump, out var title, out var esc, out var resume, out var quit,
+                out var rewardPanel, out var flash);
             BuildEventSystem();
+            Volume diveVolume = BuildVolumes();
 
-            var flow = new GameObject("_NexusFlow").AddComponent<NexusFlow>();
-            flow.Configure(wanderer, cam, spawnPad, portals, hud, quickJump, title, esc, resume, quit);
+            var flowGo = new GameObject("_NexusFlow");
+            var transitions = flowGo.AddComponent<NexusTransitions>();
+            transitions.Configure(cam, wanderer, flash, diveVolume, coreCrystal, rewardPanel, hud);
+            var flow = flowGo.AddComponent<NexusFlow>();
+            flow.Configure(wanderer, cam, spawnPad, portals, hud, quickJump, title, esc, resume, quit, transitions);
 
             Directory.CreateDirectory(Path.GetDirectoryName(SCENE_NEXUS));
             EditorSceneManager.SaveScene(scene, SCENE_NEXUS);
@@ -157,7 +163,7 @@ namespace MultiverseArcade.EditorTools
             rim.transform.rotation = Quaternion.Euler(25f, 150f, 0f);
         }
 
-        private static void BuildPlatform(Mats m)
+        private static Transform BuildPlatform(Mats m)
         {
             var root = new GameObject("Platform").transform;
 
@@ -195,6 +201,7 @@ namespace MultiverseArcade.EditorTools
             glow.color = Gold;
             glow.intensity = 2.2f;
             glow.range = 9f;
+            return crystalRoot;
         }
 
         private static Transform BuildSpawnPad(Mats m)
@@ -340,6 +347,7 @@ namespace MultiverseArcade.EditorTools
             cam.farClipPlane = 200f;
             var urp = camGo.AddComponent<UniversalAdditionalCameraData>();
             urp.renderShadows = true;
+            urp.renderPostProcessing = true;
             camGo.AddComponent<AudioListener>();
 
             // Posisi edit-mode = framing gameplay di spawn; runtime dihitung NexusCamera.
@@ -354,7 +362,7 @@ namespace MultiverseArcade.EditorTools
 
         #region UI
         private static void BuildUI(out NexusHUD hud, out QuickJumpMenu quickJump, out CanvasGroup titleGroup,
-            out CanvasGroup escGroup, out Button resume, out Button quit)
+            out CanvasGroup escGroup, out Button resume, out Button quit, out RewardPanel rewardPanel, out Image flash)
         {
             var canvasGo = new GameObject("NexusCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
@@ -422,6 +430,108 @@ namespace MultiverseArcade.EditorTools
             Anchor(tag.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(1200f, 50f));
             var press = MakeText("Press", titleGroup.transform, "Tekan tombol apa saja", 24, Hex("CFC8DA"), TextAlignmentOptions.Center);
             Anchor(press.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(800f, 40f));
+
+            // --- Reward panel (Return Sequence) ---
+            // Scrim layar penuh meredupkan dunia agar perhatian jatuh ke hadiah; panel adalah anaknya.
+            var rpGroup = Group("RewardPanel", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.015f, 0.035f, 0.55f));
+            Stretch((RectTransform)rpGroup.transform, Vector2.zero, Vector2.zero);
+            var rpCard = UIRect("Card", rpGroup.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Anchor(rpCard, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(720f, 470f));
+            rpCard.pivot = new Vector2(0.5f, 0.5f);
+            rpCard.gameObject.AddComponent<Image>().color = new Color(0.055f, 0.043f, 0.086f, 0.97f);
+            var rpAccent = UIRect("Accent", rpCard, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -4f), Vector2.zero);
+            rpAccent.gameObject.AddComponent<Image>().color = Gold;
+            var rpTitle = MakeText("Title", rpCard, "", 40, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            Anchor(rpTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(640f, 56f));
+            var rows = new TextMeshProUGUI[5];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                rows[i] = MakeText($"Row_{i + 1}", rpCard, "", 26, Hex("CFC8DA"), TextAlignmentOptions.Left);
+                Anchor(rows[i].rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -100f - i * 40f), new Vector2(560f, 38f));
+            }
+            var rpTotal = MakeText("Total", rpCard, "", 64, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            Anchor(rpTotal.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 96f), new Vector2(400f, 76f));
+            var rpSigil = MakeText("Sigil", rpCard, "", 28, Color.white, TextAlignmentOptions.Center);
+            Anchor(rpSigil.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 58f), new Vector2(560f, 40f));
+            var rpHint = MakeText("Hint", rpCard, "Tekan tombol apa saja", 20, Hex("8A8496"), TextAlignmentOptions.Center);
+            Anchor(rpHint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(560f, 32f));
+            rewardPanel = rpGroup.gameObject.AddComponent<RewardPanel>();
+            rewardPanel.Configure(rpGroup, rpTitle, rows, rpTotal, rpSigil, rpHint, hud);
+
+            // --- Flash: lapisan teratas, warna dimensi saat Portal Dive / Return ---
+            var flashGo = new GameObject("Flash", typeof(RectTransform), typeof(Image));
+            flashGo.transform.SetParent(root, false);
+            Stretch((RectTransform)flashGo.transform, Vector2.zero, Vector2.zero);
+            flash = flashGo.GetComponent<Image>();
+            flash.color = Color.clear;
+            flash.raycastTarget = false;
+            flash.enabled = false;
+            flashGo.transform.SetAsLastSibling();
+        }
+
+        private static Volume BuildVolumes()
+        {
+            Directory.CreateDirectory(PROFILE_DIR);
+
+            var baseProfile = Profile("NexusBase", p =>
+            {
+                var bloom = p.Add<Bloom>(true);
+                bloom.intensity.Override(0.9f);
+                bloom.threshold.Override(0.9f);
+                bloom.scatter.Override(0.7f);
+                var vignette = p.Add<Vignette>(true);
+                vignette.intensity.Override(0.25f);
+                vignette.smoothness.Override(0.45f);
+                var color = p.Add<ColorAdjustments>(true);
+                color.contrast.Override(8f);
+                color.saturation.Override(6f);
+            });
+            var diveProfile = Profile("NexusDive", p =>
+            {
+                var lens = p.Add<LensDistortion>(true);
+                lens.intensity.Override(-0.65f);
+                lens.scale.Override(0.9f);
+                var chroma = p.Add<ChromaticAberration>(true);
+                chroma.intensity.Override(1f);
+                var color = p.Add<ColorAdjustments>(true);
+                color.postExposure.Override(1.3f);
+                color.saturation.Override(25f);
+            });
+
+            var baseVol = new GameObject("PostFX_Base").AddComponent<Volume>();
+            baseVol.isGlobal = true;
+            baseVol.priority = 0f;
+            baseVol.sharedProfile = baseProfile;
+
+            var diveVol = new GameObject("PostFX_Dive").AddComponent<Volume>();
+            diveVol.isGlobal = true;
+            diveVol.priority = 10f;
+            diveVol.weight = 0f;
+            diveVol.sharedProfile = diveProfile;
+            return diveVol;
+        }
+
+        // Profile dibangun ulang tiap build agar isinya selalu sesuai kode (komponen disimpan sebagai sub-asset).
+        private static VolumeProfile Profile(string name, Action<VolumeProfile> fill)
+        {
+            string path = $"{PROFILE_DIR}/{name}.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, path);
+            }
+            foreach (var c in profile.components.ToList()) UnityEngine.Object.DestroyImmediate(c, true);
+            profile.components.Clear();
+            fill(profile);
+            foreach (var c in profile.components)
+            {
+                c.name = c.GetType().Name;
+                AssetDatabase.AddObjectToAsset(c, profile);
+            }
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            return profile;
         }
 
         private static void BuildEventSystem()
@@ -449,12 +559,56 @@ namespace MultiverseArcade.EditorTools
             var scene = EditorSceneManager.OpenScene(SCENE_BOOTSTRAP, OpenSceneMode.Single);
             var managers = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "_GLOBAL_MANAGERS");
             if (managers == null) throw new InvalidOperationException("_GLOBAL_MANAGERS tidak ditemukan di Bootstrap.");
-            if (managers.GetComponent<MetaProgression>() == null)
+            if (managers.GetComponent<MetaProgression>() == null) managers.AddComponent<MetaProgression>();
+            StyleLoadingOverlay(managers.transform);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        // Overlay loading lama (teks cyan "LOADING...") diubah jadi terowongan dimensi (GDD v3.0 bagian 3.2 langkah 4).
+        private static void StyleLoadingOverlay(Transform managers)
+        {
+            var overlay = managers.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "GlobalLoadingOverlay");
+            if (overlay == null) throw new InvalidOperationException("GlobalLoadingOverlay tidak ditemukan di Bootstrap.");
+
+            var bg = overlay.GetComponent<Image>();
+            bg.color = new Color(0.043f, 0.035f, 0.07f, 1f);
+
+            var rings = overlay.Find("TunnelRings") as RectTransform;
+            if (rings == null)
             {
-                managers.AddComponent<MetaProgression>();
-                EditorSceneManager.MarkSceneDirty(scene);
-                EditorSceneManager.SaveScene(scene);
+                rings = UIRect("TunnelRings", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                rings.SetSiblingIndex(0);
             }
+
+            var label = overlay.GetComponentsInChildren<TextMeshProUGUI>(true).FirstOrDefault(t => t.name == "LoadingLabel");
+            if (label != null)
+            {
+                label.text = "Melompat antar dimensi";
+                label.fontSize = 22;
+                label.fontStyle = FontStyles.Normal;
+                label.color = Hex("CFC8DA");
+                label.rectTransform.anchoredPosition = new Vector2(0f, -400f);
+            }
+
+            var slider = overlay.GetComponentInChildren<Slider>(true);
+            Image fill = null;
+            if (slider != null)
+            {
+                var srt = (RectTransform)slider.transform;
+                srt.anchoredPosition = new Vector2(0f, -440f);
+                srt.sizeDelta = new Vector2(360f, 4f);
+                foreach (var img in slider.GetComponentsInChildren<Image>(true))
+                {
+                    if (img.name == "Fill") { fill = img; img.color = Gold; }
+                    else img.color = new Color(1f, 1f, 1f, 0.08f);
+                }
+            }
+
+            var tunnel = overlay.GetComponent<DimensionTunnel>();
+            if (tunnel == null) tunnel = overlay.gameObject.AddComponent<DimensionTunnel>();
+            tunnel.Configure(bg, rings, fill);
+            EditorUtility.SetDirty(tunnel);
         }
         #endregion
 

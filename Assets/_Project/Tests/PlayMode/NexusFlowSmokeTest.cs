@@ -87,9 +87,55 @@ namespace MultiverseArcade.Tests
             Assert.AreEqual("syafiq", GameManager.Instance.LastExitedGameId);
             Assert.IsNull(MetaProgression.Instance.PendingReceipt, "Nexus harus menampilkan (mengonsumsi) hadiah saat kembali");
 
+            // Return Sequence + panel hadiah berjalan dulu; input jelajah terkunci selama itu.
+            Assert.IsTrue(back.IsBusy, "Return Sequence harus berjalan saat kembali dari game");
+            yield return WaitUntilIdle(back);
+
             Portal origin = Array.Find(back.Portals, p => p.GameId == "syafiq");
             float dist = Vector3.Distance(back.Wanderer.transform.position, origin.SpawnPoint.position);
-            Assert.Less(dist, 0.5f, $"Wanderer harus muncul di depan portal asal (jarak {dist:F2})");
+            Assert.Less(dist, 0.5f, $"Wanderer harus mendarat di depan portal asal (jarak {dist:F2})");
+            Assert.AreEqual(SaveManager.Instance.Data.shards, receipt.Value.shardsAfter);
+        }
+
+        /// <summary>Gate M3 (GDD v3.0 bagian 9): pindah game 20x tanpa error, tanpa duplikasi manager.</summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator TwentyRoundTrips_NoErrorsNoLeaks()
+        {
+            if (NexusFlow.Instance == null)
+            {
+                SceneManager.LoadScene(SceneNames.Bootstrap);
+                yield return WaitFor(() => NexusFlow.Instance != null, "Nexus tidak termuat");
+            }
+            if (NexusFlow.Instance.InTitle) NexusFlow.Instance.DismissTitle();
+            yield return WaitUntilIdle(NexusFlow.Instance);
+
+            for (int i = 0; i < 20; i++)
+            {
+                var flow = NexusFlow.Instance;
+                Assert.IsTrue(flow.EnterPortal("syafiq"), $"Putaran {i + 1}: gagal masuk portal");
+                yield return WaitFor(() => GameManager.Instance.CurrentState == AppState.InGame
+                                           && SceneManager.GetActiveScene().name == SceneNames.GameSyafiq, $"Putaran {i + 1}: game tidak termuat");
+                yield return null;
+
+                GameManager.Instance.GoToNexus();
+                yield return WaitFor(() => NexusFlow.Instance != null && NexusFlow.Instance != flow
+                                           && GameManager.Instance.CurrentState == AppState.Nexus, $"Putaran {i + 1}: tidak kembali ke Nexus");
+                yield return WaitUntilIdle(NexusFlow.Instance);
+
+                Assert.AreEqual(1f, Time.timeScale, $"Putaran {i + 1}: timeScale bocor");
+                Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<GameManager>().Length, $"Putaran {i + 1}: GameManager terduplikasi");
+                Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<UnityEngine.EventSystems.EventSystem>().Length, $"Putaran {i + 1}: EventSystem terduplikasi");
+            }
+        }
+
+        private static IEnumerator WaitUntilIdle(NexusFlow flow)
+        {
+            // Tutup panel hadiah bila muncul, lalu tunggu sinematik selesai.
+            yield return WaitFor(() =>
+            {
+                flow.DismissRewardPanel();
+                return !flow.IsBusy;
+            }, "Sinematik Nexus tidak selesai");
         }
 
         private static IEnumerator WaitFor(Func<bool> condition, string failMessage)

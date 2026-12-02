@@ -46,13 +46,23 @@ namespace MultiverseArcade.Core
         {
             EventBus.OnGamePaused += HandleGamePaused;
             EventBus.OnGameResumed += HandleGameResumed;
+            SceneLoader.OnSceneLoadCompleted += HandleSceneLoadCompleted;
         }
 
         private void OnDisable()
         {
             EventBus.OnGamePaused -= HandleGamePaused;
             EventBus.OnGameResumed -= HandleGameResumed;
+            SceneLoader.OnSceneLoadCompleted -= HandleSceneLoadCompleted;
         }
+
+        /// <summary>Efek transisi (mis. Portal Dive menurunkan pitch). Otomatis kembali normal setiap scene selesai dimuat.</summary>
+        public void SetMusicPitch(float pitch)
+        {
+            if (_musicSource != null) _musicSource.pitch = Mathf.Clamp(pitch, 0.1f, 3f);
+        }
+
+        private void HandleSceneLoadCompleted(string sceneName) => SetMusicPitch(1f);
 
         private void InitializeSources()
         {

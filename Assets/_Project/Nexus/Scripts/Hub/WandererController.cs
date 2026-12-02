@@ -31,6 +31,25 @@ namespace MultiverseArcade.Nexus.Hub
         private float _bobPhase;
 
         public bool InputLocked { get; set; }
+        /// <summary>Sinematik mengendalikan transform langsung; fisika dan input dimatikan.</summary>
+        public bool Scripted { get; private set; }
+        public Transform Visual => _visual;
+
+        private float _squash;
+
+        /// <summary>Pengali skala visual untuk sinematik (Portal Dive mengecilkan Wanderer).</summary>
+        public float VisualScale { get; set; } = 1f;
+
+        public void SetScripted(bool scripted)
+        {
+            Scripted = scripted;
+            _cc.enabled = !scripted;
+            _velocity = Vector3.zero;
+            _prevVelocity = Vector3.zero;
+        }
+
+        /// <summary>Hentakan mendarat: badan memipih lalu memantul kembali.</summary>
+        public void Squash(float amount = 1f) => _squash = Mathf.Max(_squash, amount);
         public Vector3 Velocity => _velocity;
 
         public void Configure(Transform visual) => _visual = visual;
@@ -53,6 +72,12 @@ namespace MultiverseArcade.Nexus.Hub
 
         private void Update()
         {
+            if (Scripted)
+            {
+                AnimateVisual();
+                return;
+            }
+
             Vector3 input = InputLocked ? Vector3.zero : ReadInput();
             Vector3 target = input * _maxSpeed;
 
@@ -114,6 +139,11 @@ namespace MultiverseArcade.Nexus.Hub
             _bobPhase += Time.deltaTime * Mathf.Lerp(2f, 12f, speed01);
             float bob = Mathf.Lerp(_bobHeight * 0.4f, _bobHeight * 2.5f, speed01) * Mathf.Abs(Mathf.Sin(_bobPhase));
             _visual.localPosition = _visualBasePos + Vector3.up * bob;
+
+            // Squash saat mendarat: memipih lalu kembali (ease-out kuadrat), volume kira-kira tetap.
+            _squash = Mathf.MoveTowards(_squash, 0f, Time.deltaTime * 4f);
+            float sq = _squash * _squash * 0.28f;
+            _visual.localScale = new Vector3(1f + sq * 0.6f, 1f - sq, 1f + sq * 0.6f) * Mathf.Max(0.001f, VisualScale);
         }
     }
 }

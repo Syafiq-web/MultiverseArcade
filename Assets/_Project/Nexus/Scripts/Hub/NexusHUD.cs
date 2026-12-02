@@ -17,6 +17,12 @@ namespace MultiverseArcade.Nexus.Hub
         private int _shownShards;
         private int _targetShards;
         private float _shardTick;
+        private float _punch;
+
+        public RectTransform ShardsTarget => _shards != null ? _shards.rectTransform : null;
+
+        /// <summary>Denyut skala counter Shards saat partikel hadiah tiba.</summary>
+        public void Punch() => _punch = 1f;
 
         public void Configure(TextMeshProUGUI shards, CanvasGroup promptGroup, TextMeshProUGUI prompt,
             CanvasGroup toastGroup, TextMeshProUGUI toast)
@@ -55,6 +61,13 @@ namespace MultiverseArcade.Nexus.Hub
                 _promptGroup.alpha = Mathf.MoveTowards(_promptGroup.alpha, _promptTarget, dt * 8f);
             if (_toastGroup != null)
                 _toastGroup.alpha = Mathf.MoveTowards(_toastGroup.alpha, Time.unscaledTime < _toastUntil ? 1f : 0f, dt * 3f);
+
+            if (_shards != null)
+            {
+                _punch = Mathf.MoveTowards(_punch, 0f, dt * 5f);
+                float s = 1f + _punch * _punch * 0.18f;
+                _shards.rectTransform.localScale = new Vector3(s, s, 1f);
+            }
 
             if (_shownShards != _targetShards)
             {
