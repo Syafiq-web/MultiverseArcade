@@ -100,7 +100,7 @@ Boot → Title → Nexus ⇄ (PortalDive → Loading → InGame ⇄ Paused → R
 
 ### 3.3 Quick Jump (jalur cepat)
 
-`Tab` membuka radial menu 5 portal. Pilih, lalu Portal Dive langsung dari posisi pemain.
+`Tab` membuka radial menu 5 portal. Pilih, lalu Portal Dive dimulai. Bila pemain jauh dari portal, layar berkedip warna dimensi dan Wanderer dipindah ke depan portal lebih dulu, agar kamera tidak menembus Core.
 Jalur tercepat: **any key → Tab → klik portal = 3 input.** Memenuhi target v2.0.
 
 ### 3.4 Kontrol hub
