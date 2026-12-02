@@ -13,7 +13,6 @@ namespace MultiverseArcade.Core
         public static SaveManager Instance { get; private set; }
 
         private const string SAVE_FILE_NAME = "multiverse_save.json";
-        private const int CURRENT_VERSION = 1;
 
         public SaveData Data { get; private set; } = new SaveData();
 
@@ -80,7 +79,7 @@ namespace MultiverseArcade.Core
         {
             try
             {
-                Data.version = CURRENT_VERSION;
+                Data.version = SaveData.CurrentVersion;
                 string json = JsonUtility.ToJson(Data, true);
                 File.WriteAllText(SaveFilePath, json);
                 Debug.Log($"[SaveManager] Data berhasil disimpan (v{Data.version}).");
@@ -93,11 +92,10 @@ namespace MultiverseArcade.Core
 
         private void MigrateIfNeeded()
         {
-            if (Data.version < CURRENT_VERSION)
+            int from = Data.version;
+            if (SaveMigration.Migrate(Data))
             {
-                Debug.Log($"[SaveManager] Melakukan migrasi save data dari v{Data.version} ke v{CURRENT_VERSION}");
-                // Logika migrasi skema di masa depan ditaruh di sini
-                Data.version = CURRENT_VERSION;
+                Debug.Log($"[SaveManager] Save data dimigrasi dari v{from} ke v{Data.version}.");
                 Save();
             }
         }

@@ -32,7 +32,26 @@ namespace MultiverseArcade.Core
         [Tooltip("Panduan kontrol dasar")]
         public string controlsHint;
 
-        [Tooltip("Status ketersediaan game. Jika false, kartu akan menampilkan status Coming Soon")]
+        [Tooltip("Status ketersediaan game. Jika false, portal tampil Sealed")]
         public bool isEnabled;
+
+        [Header("Nexus (GDD v3.0)")]
+        [Tooltip("Nama pemilik/pembuat game, tampil di portal Sealed")]
+        public string ownerName;
+
+        [Tooltip("Warna identitas dimensi: portal, flash Portal Dive, aksen preview")]
+        public Color themeColor = new Color(0.55f, 0.75f, 1f);
+
+        [Tooltip("Skor minimum untuk Sigil Bronze, Silver, Gold (urut naik)")]
+        public int[] sigilThresholds = new int[3];
+
+        [Tooltip("Label skor di preview, mis. \"Eliminations\" atau \"Points\"")]
+        public string scoreLabel = "Score";
+
+        [Tooltip("Opsional: preview gameplay 10-15 detik, diputar loop di portal")]
+        public UnityEngine.Video.VideoClip previewClip;
+
+        [Tooltip("Opsional: musik yang diputar spasial di portal")]
+        public AudioClip musicStem;
     }
 }
