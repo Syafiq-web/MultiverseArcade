@@ -1,6 +1,6 @@
 # Multiverse Arcade — GDD v3.0: The Nexus & Meta-Layer
 
-**Status:** Draft v3.0 · **Pemilik:** Syafiq (Integrator) · **Branch:** `feature/hub-v3`
+**Status:** Draft v3.0 · **Pemilik:** Syafiq (Integrator) · **Branch:** `main`
 **Cakupan:** Lapisan hub dan meta-progression. Dokumen ini **menggantikan** GDD v2.0 bagian 2.1 (struktur scene: MainMenu, GameSelection, Loading) dan menambah sistem baru. Bagian lain v2.0 (standar teknis, kolaborasi, QA, desain game masing-masing) tetap berlaku.
 
 ---
@@ -324,7 +324,7 @@ Game tanpa preview tetap berfungsi: portal memakai thumbnail statis dan ambience
 
 ## 10. Migrasi dan Pembersihan
 
-1. Semua pekerjaan di `feature/hub-v3`; `main` tidak disentuh sampai M2 lolos.
+1. Pekerjaan hub dilakukan langsung di `main` (keputusan 2026-12-02). Kode menu lama tetap hidup berdampingan sampai M2 lolos.
 2. `MainMenu`, `GameSelection`, `Loading`, `MainMenuUI`, `GameSelectionUI`, `GameCardView`, dan bagian menu di `MultiverseHubBuilder` **dihapus setelah M2 lolos smoke test**, dalam commit terpisah agar mudah di-revert.
 3. Builder hub baru (`NexusBuilder`) hanya membangun greybox dan referensi; layout akhir disimpan sebagai prefab, bukan di-generate ulang tiap kali, supaya hasil art pass tidak tertimpa.
 
