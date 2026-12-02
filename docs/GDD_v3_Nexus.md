@@ -356,7 +356,7 @@ Game tanpa preview tetap berfungsi: portal memakai thumbnail statis dan ambience
 | Keputusan | Opsi | Rekomendasi |
 |---|---|---|
 | Versi Unity | Tetap 2022.3.62f3 / naik ke Unity 6 | Tetap 2022.3 sampai rilis; v2.0 menulis Unity 6, tapi project sudah terkunci di 2022.3 |
-| Input hub | Input Manager lama / Input System | Ikuti DEC-001 (Both); hub memakai Input System agar gamepad gratis |
+| Input hub | Input Manager lama / Input System | M2 memakai Input Manager lama (DEC-001, sama dengan game lain); Input System + gamepad ditinjau ulang di M5 |
 | Format preview | VideoClip / live render scene | VideoClip (murah, terisolasi dari kode game) |
 | Font | Pilihan OFL | Ditentukan di M5, dicatat di `Credits.md` |
 | Model Wanderer | Kenney CC0 / model custom anggota | Kenney dulu, slot terbuka untuk model custom |
