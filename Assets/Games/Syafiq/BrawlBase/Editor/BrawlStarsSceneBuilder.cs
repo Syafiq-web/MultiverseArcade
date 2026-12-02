@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using Unity.AI.Navigation;
+using UnityEngine.AI;
 using MultiverseArcade.Syafiq.Brawl;
 
 namespace MultiverseArcade.EditorTools
@@ -19,19 +20,6 @@ namespace MultiverseArcade.EditorTools
         public static void BuildScene()
         {
             BuildSceneInternal();
-        }
-
-        [InitializeOnLoadMethod]
-        private static void AutoRunOnce()
-        {
-            if (!EditorPrefs.GetBool("BrawlStars_GemGrab_AutoBuilt_v4", false))
-            {
-                EditorPrefs.SetBool("BrawlStars_GemGrab_AutoBuilt_v4", true);
-                EditorApplication.delayCall += () =>
-                {
-                    BuildSceneInternal();
-                };
-            }
         }
 
         public static void BuildSceneFromCommandLine()
