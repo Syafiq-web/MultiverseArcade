@@ -93,6 +93,7 @@ namespace MultiverseArcade.Syafiq
         public void OnGameExit()
         {
             Debug.Log("[ArenaGameEntry] Membersihkan state Arena Clash sebelum keluar...");
+            if (ArenaMatchManager.Instance != null) ArenaMatchManager.Instance.ReportAbandonedMatch();
             Time.timeScale = 1.0f;
             StopAllCoroutines();
             ArenaEvents.ClearAll();

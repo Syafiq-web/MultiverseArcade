@@ -45,6 +45,7 @@ namespace MultiverseArcade.Syafiq
         private MatchState _matchState = MatchState.Countdown;
         private Coroutine _countdownRoutine;
         private Coroutine _matchTimerRoutine;
+        private bool _resultReported;
 
         public int BlueScore => _blueScore;
         public int RedScore => _redScore;
@@ -191,6 +192,7 @@ namespace MultiverseArcade.Syafiq
             _redScore = 0;
             _timeRemaining = _matchDuration;
             _matchState = MatchState.Countdown;
+            _resultReported = false;
 
             ArenaEvents.RaiseScoreChanged(_blueScore, _redScore);
             ArenaEvents.RaiseMatchTimerUpdated(_timeRemaining);
@@ -313,8 +315,38 @@ namespace MultiverseArcade.Syafiq
                 SaveManager.Instance.SetHighScore("syafiq", _blueScore * 100);
             }
 
+            ReportResultToHub(completed: true, won: result == MatchResult.BlueVictory);
+
             ArenaEvents.RaiseMatchStateChanged(MatchState.Finished);
             ArenaEvents.RaiseMatchFinished(result, _blueScore, _redScore);
+        }
+
+        /// <summary>
+        /// Dipanggil saat pemain keluar di tengah match. Hub yang memutuskan hadiahnya
+        /// (keluar sebelum 30 detik = 0 Shards, GDD v3.0 bagian 4.1).
+        /// </summary>
+        public void ReportAbandonedMatch()
+        {
+            if (_matchState == MatchState.Playing || _matchState == MatchState.Paused)
+                ReportResultToHub(completed: false, won: false);
+        }
+
+        // Laporan ke meta-layer Nexus. Skor memakai skala yang sama dengan high score dan
+        // GameInfo_Syafiq.sigilThresholds (eliminasi tim biru x 100).
+        private void ReportResultToHub(bool completed, bool won)
+        {
+            if (_resultReported) return;
+            _resultReported = true;
+
+            EventBus.RaiseGameResult(new GameResult
+            {
+                gameId = "syafiq",
+                score = _blueScore * 100,
+                hasWinState = true,
+                won = won,
+                completed = completed,
+                durationSec = Mathf.Max(0f, _matchDuration - _timeRemaining)
+            });
         }
 
         public void PauseMatch()

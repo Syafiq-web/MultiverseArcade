@@ -4,6 +4,7 @@
     "references": [
         "MultiverseArcade.Core",
         "MultiverseArcade.Nexus",
+        "MultiverseArcade.Syafiq",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

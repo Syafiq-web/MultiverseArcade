@@ -16,7 +16,14 @@ namespace MultiverseArcade.Core
 
         public SaveData Data { get; private set; } = new SaveData();
 
-        private string SaveFilePath => Path.Combine(Application.persistentDataPath, SAVE_FILE_NAME);
+        /// <summary>
+        /// Nama file alternatif untuk test otomatis, agar test tidak mengubah save pemain.
+        /// Harus diisi sebelum SaveManager.Awake (sebelum Bootstrap dimuat).
+        /// </summary>
+        public static string FileNameOverride { get; set; }
+
+        public string SaveFilePath => Path.Combine(Application.persistentDataPath,
+            string.IsNullOrEmpty(FileNameOverride) ? SAVE_FILE_NAME : FileNameOverride);
 
         private void Awake()
         {
