@@ -2,7 +2,9 @@
     "name": "MultiverseArcade.Nexus",
     "rootNamespace": "MultiverseArcade.Nexus",
     "references": [
-        "MultiverseArcade.Core"
+        "MultiverseArcade.Core",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

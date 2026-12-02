@@ -4,6 +4,7 @@
     "references": [
         "MultiverseArcade.Core",
         "MultiverseArcade.Syafiq",
+        "MultiverseArcade.Nexus",
         "Unity.TextMeshPro",
         "Unity.TextMeshPro.Editor",
         "Unity.AI.Navigation",

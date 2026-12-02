@@ -20,3 +20,9 @@ MonoBehaviour:
   description: Game arcade 3D oleh Jaya. Dalam tahap perancangan.
   controlsHint: Segera hadir
   isEnabled: 0
+  ownerName: Jaya
+  themeColor: {r: 0.26, g: 0.84, b: 0.74, a: 1}
+  sigilThresholds: 000000000000000000000000
+  scoreLabel: Score
+  previewClip: {fileID: 0}
+  musicStem: {fileID: 0}

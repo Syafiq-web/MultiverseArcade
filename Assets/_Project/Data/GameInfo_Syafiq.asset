@@ -22,3 +22,9 @@ MonoBehaviour:
   controlsHint: 'WASD: Bergerak | Mouse: Bidik & Tembak | Q/1/2: Ganti Senjata |
     Esc: Pause'
   isEnabled: 1
+  ownerName: Syafiq
+  themeColor: {r: 1, g: 0.47, b: 0.28, a: 1}
+  sigilThresholds: 2c01000058020000e8030000
+  scoreLabel: Points
+  previewClip: {fileID: 0}
+  musicStem: {fileID: 0}

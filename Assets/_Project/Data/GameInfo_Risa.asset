@@ -20,3 +20,9 @@ MonoBehaviour:
   description: Game arcade 3D oleh Risa. Dalam tahap perancangan.
   controlsHint: Segera hadir
   isEnabled: 0
+  ownerName: Risa
+  themeColor: {r: 1, g: 0.46, b: 0.7, a: 1}
+  sigilThresholds: 000000000000000000000000
+  scoreLabel: Score
+  previewClip: {fileID: 0}
+  musicStem: {fileID: 0}

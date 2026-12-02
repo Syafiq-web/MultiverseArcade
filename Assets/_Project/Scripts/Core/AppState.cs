@@ -12,6 +12,9 @@ namespace MultiverseArcade.Core
         Loading,
         InGame,
         Paused,
-        Quit
+        Quit,
+        // v3.0 (GDD Nexus). Ditambah di akhir agar nilai enum lama yang tersimpan tidak bergeser.
+        Title,
+        Nexus
     }
 }

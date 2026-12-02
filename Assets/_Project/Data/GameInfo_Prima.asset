@@ -20,3 +20,9 @@ MonoBehaviour:
   description: Game arcade 3D oleh Prima. Dalam tahap perancangan.
   controlsHint: Segera hadir
   isEnabled: 0
+  ownerName: Prima
+  themeColor: {r: 0.62, g: 0.47, b: 1, a: 1}
+  sigilThresholds: 000000000000000000000000
+  scoreLabel: Score
+  previewClip: {fileID: 0}
+  musicStem: {fileID: 0}

@@ -23,6 +23,10 @@ namespace MultiverseArcade.Core
         public GameRegistry Registry => _gameRegistry;
 
         public string CurrentGameId { get; private set; } = string.Empty;
+        /// <summary>Game terakhir yang ditinggalkan; Nexus memunculkan Wanderer di depan portalnya.</summary>
+        public string LastExitedGameId { get; private set; } = string.Empty;
+        /// <summary>Title screen hanya tampil sekali per sesi aplikasi.</summary>
+        public bool HasShownTitle { get; set; }
         public IArcadeGame CurrentArcadeGame { get; private set; } = null;
         public bool IsPaused => _currentState == AppState.Paused;
 
@@ -43,11 +47,11 @@ namespace MultiverseArcade.Core
 
         private void Start()
         {
-            // Jika dimulai dari Bootstrap, arahkan ke MainMenu
+            // Jika dimulai dari Bootstrap, arahkan ke Nexus (GDD v3.0)
             if (SceneManager.GetActiveScene().name == SceneNames.Bootstrap)
             {
                 SetState(AppState.Boot);
-                GoToMenu();
+                GoToNexus();
             }
             else
             {
@@ -123,6 +127,12 @@ namespace MultiverseArcade.Core
                 SetState(AppState.Boot);
                 CurrentGameId = string.Empty;
             }
+            else if (sceneName == SceneNames.Nexus)
+            {
+                SetState(HasShownTitle ? AppState.Nexus : AppState.Title);
+                CurrentGameId = string.Empty;
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayDefaultMenuMusic();
+            }
             else if (sceneName == SceneNames.MainMenu)
             {
                 SetState(AppState.MainMenu);
@@ -185,6 +195,8 @@ namespace MultiverseArcade.Core
         /// </summary>
         public void ExitCurrentGame()
         {
+            if (!string.IsNullOrEmpty(CurrentGameId)) LastExitedGameId = CurrentGameId;
+
             if (CurrentArcadeGame != null)
             {
                 try
@@ -301,19 +313,16 @@ namespace MultiverseArcade.Core
             }
         }
 
-        public void GoToMenu()
+        public void GoToNexus()
         {
             Time.timeScale = 1.0f;
             if (UIManager.Instance != null) UIManager.Instance.ShowPauseOverlay(false);
-            if (SceneLoader.Instance != null) SceneLoader.Instance.GoToMainMenu();
+            if (SceneLoader.Instance != null) SceneLoader.Instance.GoToNexus();
         }
 
-        public void GoToSelection()
-        {
-            Time.timeScale = 1.0f;
-            if (UIManager.Instance != null) UIManager.Instance.ShowPauseOverlay(false);
-            if (SceneLoader.Instance != null) SceneLoader.Instance.GoToGameSelection();
-        }
+        // GDD v3.0: Main Menu dan Game Selection kini adalah Nexus. Dipertahankan untuk pemanggil lama.
+        public void GoToMenu() => GoToNexus();
+        public void GoToSelection() => GoToNexus();
 
         public void QuitApplication()
         {
