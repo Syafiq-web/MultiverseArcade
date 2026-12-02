@@ -74,8 +74,10 @@ namespace MultiverseArcade.Core
             if (_isLoading)
             {
                 Debug.LogWarning($"[SceneLoader] Status loading aktif, mereset paksa untuk memuat '{sceneName}'...");
-                ForceResetLoading();
             }
+            // Selalu hentikan coroutine lama: _isLoading sudah false begitu scene aktif, tetapi coroutine sebelumnya
+            // masih menunggu sebelum memicu OnSceneLoadCompleted. Tanpa ini, event basi itu bisa menimpa state load baru.
+            ForceResetLoading();
 
             EventBus.RaiseSceneLoadRequested(sceneName);
             StartCoroutine(LoadSceneRoutine(sceneName));
@@ -154,8 +156,10 @@ namespace MultiverseArcade.Core
             Debug.Log($"[SceneLoader] Berhasil memuat scene: {sceneName}");
         }
 
-        public void GoToMainMenu() => LoadScene(SceneNames.MainMenu);
-        public void GoToGameSelection() => LoadScene(SceneNames.GameSelection);
+        public void GoToNexus() => LoadScene(SceneNames.Nexus);
+        // GDD v3.0: MainMenu dan GameSelection digantikan Nexus. Nama lama dipertahankan agar pemanggil lama tetap jalan.
+        public void GoToMainMenu() => GoToNexus();
+        public void GoToGameSelection() => GoToNexus();
         public void RestartCurrentScene() => LoadScene(SceneManager.GetActiveScene().name);
     }
 }

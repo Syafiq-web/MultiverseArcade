@@ -20,23 +20,6 @@ namespace MultiverseArcade.EditorTools
     /// 3. Game_Syafiq.unity (Full 3D Arena Shooter 3v3: Cyber floor, neon boundary walls, pillars, player, spawner, HUD, GameOver screen, GameOverlayUI)
     /// 4. Teammate scenes (Game_Jaya, Game_Prima, Game_Brili, Game_Risa: Demo arenas with GameOverlayUI navigation)
     /// </summary>
-    [InitializeOnLoad]
-    public static class MultiverseArcadeAutoBuilder
-    {
-        static MultiverseArcadeAutoBuilder()
-        {
-            EditorApplication.delayCall += () =>
-            {
-                if (!EditorPrefs.GetBool("MultiverseArcade_AutoBuilt_v10", false))
-                {
-                    EditorPrefs.SetBool("MultiverseArcade_AutoBuilt_v10", true);
-                    Debug.Log("[MultiverseArcadeAutoBuilder] Membangun ulang scene dengan UniversalAdditionalCameraData dan konfigurasi kamera URP penuh...");
-                    MultiverseArcadeBuilder.BuildAllScenesInternal(false);
-                }
-            };
-        }
-    }
-
     public static class MultiverseArcadeBuilder
     {
         private const string SCENE_MAIN_MENU = "Assets/_Project/Scenes/MainMenu.unity";
