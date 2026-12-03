@@ -172,6 +172,8 @@ Katalog kosmetik berbasis ScriptableObject (`SO_Cosmetic`). Hanya visual, tidak 
 
 Larangan desain: tidak ada gacha, tidak ada loot box, tidak ada uang nyata.
 
+Implementasi M4 memuat kategori Warna, Trail, dan Headgear (8 item dijual + Nexus Warden). Emote dan Portal Frame masuk backlog.
+
 ### 4.6 Backlog (bukan MVP)
 
 - Leaderboard Monolith (papan skor fisik di hub, lokal per perangkat)
