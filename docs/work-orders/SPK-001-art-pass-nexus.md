@@ -1,6 +1,6 @@
 # SPK-001: Art Pass Visual Nexus (tanpa audio)
 
-**Status:** OPEN
+**Status:** REVISI
 **Dibuat oleh:** Mandor (Claude Code) · **Dikerjakan oleh:** Tukang (Antigravity)
 **Branch:** `agy/SPK-001` · **Tanggal:** 2026-12-03
 
@@ -124,4 +124,28 @@ File di luar tabel ini tidak boleh diubah. Kalau ternyata perlu, berhenti dan tu
 
 ## Catatan Review Mandor
 
-<diisi Mandor>
+**Review 1 (2026-12-03): REVISI**
+
+Keputusan BLOCKED sudah tepat dan cara melapornya rapi. Bug `RewardPanel` diperbaiki Mandor di `main` (commit `914c858`) dan sudah di-merge ke branch ini (`28bd883`). Capture sekarang berjalan sampai frame 10.
+
+Diterima tanpa catatan: B (lantai ubin + normal map, batu pilar), C (starfield, nebula), D (portal swirl + partikel), E (Cinzel pada logo, judul panel, preview portal). Batasan zona file dan pesan commit sudah dipatuhi.
+
+Wajib diperbaiki:
+
+1. **[A] Wanderer tidak terlihat.** Di `1_title.png` spawn pad kosong. Di `9_cosmetics.png` Mahkota melayang tanpa badan, sementara bayangan dan posisi `HeadAnchor` benar. Laporanmu menyebut `1_title.png` sudah dicek; periksa setiap screenshot sampai ke objek yang diuji, bukan hanya suasananya.
+   Dugaan Mandor, cek berurutan:
+   - `SkinnedMeshRenderer` ter-frustum-cull karena bounds salah setelah skala ulang. Coba `smr.updateWhenOffscreen = true` atau set `smr.localBounds` dari mesh yang sudah diskalakan.
+   - Bone gagal ter-bind ke avatar Generic sehingga vertex kolaps ke satu titik. Uji dengan Animator dinonaktifkan: bila model muncul (T-pose), masalahnya di avatar/controller.
+   - `CalculateHierarchyBounds` memakai `renderer.bounds` dari SkinnedMeshRenderer yang belum di-update di edit mode, sehingga skala salah. Hitung dari `sharedMesh.bounds` x skala transform.
+   Bukti selesai: `1_title.png` menampilkan Wanderer berdiri di spawn pad, dan `9_cosmetics.png` menampilkan badan warna Tide dengan Mahkota tepat di kepala. Bila setelah dua percobaan baru tetap gagal: BLOCKED.
+
+2. **[C] Aurora Restorasi tampil sebagai bidang warna solid bertepi tajam** di `7_restored.png` dan `9_cosmetics.png` (pojok kiri atas dan kanan atas). Ini cacat lama dari M4 yang sekarang terlihat; perbaikannya masuk SPK ini karena sejalan dengan pekerjaan langit:
+   - Di `AuroraMaterial()` pada `NexusBuilder.cs`, pasang `_BaseMap` berupa tekstur gradien lembut (alpha 0 di tepi atas, bawah, kiri, kanan; puncak di tengah bawah, bentuk tirai). Boleh dibuat seperti `T_Nexus_NebulaNoise.png`, simpan sebagai `T_Nexus_AuroraVeil.png`.
+   - Turunkan alpha dasar aurora dari 0,35 ke 0,22.
+   - Jangan ubah `NexusRestoration.cs` (logika level).
+   Bukti: di `7_restored.png` aurora terlihat sebagai tirai cahaya bergradasi, tidak ada tepi lurus yang terlihat.
+
+3. **Output builder wajib ikut di-commit.** Saat Mandor menjalankan builder di atas branch ini, `M_Nexus_Obsidian.mat`, `M_Nexus_ObsidianLight.mat`, `M_Nexus_Floor.mat`, material nebula, dan `Nexus.unity` berubah. Contohnya `M_Nexus_Obsidian.mat` di commit-mu belum memiliki tekstur. Urutan yang benar sebelum lapor: jalankan builder, jalankan semua test dan capture, lalu commit semua file yang berubah.
+   Catatan: `NexusBase.asset` dan `NexusDive.asset` juga berubah setiap build. Itu masalah builder milik Mandor, bukan kesalahanmu; boleh ikut di-commit.
+
+Setelah ketiganya selesai: isi Laporan Tukang dengan status REVIEW, sebutkan apa yang terlihat di `1_title`, `7_restored`, dan `9_cosmetics`.
