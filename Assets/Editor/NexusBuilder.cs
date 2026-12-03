@@ -501,9 +501,39 @@ namespace MultiverseArcade.EditorTools
             mat.SetFloat("_Cull", 0f);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.renderQueue = (int)RenderQueue.Transparent;
-            mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.35f));
+            mat.SetTexture("_BaseMap", EnsureAuroraVeilTexture($"{TEX_DIR}/T_Nexus_AuroraVeil.png"));
+            mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.22f));
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static Texture2D EnsureAuroraVeilTexture(string path)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                const int size = 256;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                {
+                    float v = y / (float)(size - 1);
+                    // Tirai aurora: alpha 0 di tepi bawah & atas, puncak di tengah bawah (v ~ 0.28).
+                    float fadeV = Mathf.SmoothStep(0f, 0.22f, v) * Mathf.SmoothStep(1f, 0.35f, v);
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = x / (float)(size - 1);
+                        float fadeU = Mathf.SmoothStep(0f, 0.28f, u) * Mathf.SmoothStep(1f, 0.72f, u);
+                        float curtain = 0.6f + 0.4f * Mathf.PerlinNoise(u * 4.5f + 2.3f, v * 1.4f + 5.7f);
+                        float a = Mathf.Clamp01(fadeU * fadeV * curtain);
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            return EnsureTexture(path, false);
         }
 
         private static void BuildSky()
