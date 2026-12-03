@@ -104,7 +104,8 @@ namespace MultiverseArcade.EditorTools
             Volume diveVolume = BuildVolumes();
 
             var flowGo = new GameObject("_NexusFlow");
-            flowGo.AddComponent<NexusSfx>(); // klip diisi oleh BuildSfx (SPK-002); kosong = senyap
+            var sfx = flowGo.AddComponent<NexusSfx>();
+            BuildSfx(sfx);
             var transitions = flowGo.AddComponent<NexusTransitions>();
             transitions.Configure(cam, wanderer, flash, diveVolume, coreCrystal, rewardPanel, hud, restoration);
             var flow = flowGo.AddComponent<NexusFlow>();
@@ -159,6 +160,39 @@ namespace MultiverseArcade.EditorTools
                 }
             }
             return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+
+        private static void BuildSfx(NexusSfx sfx)
+        {
+            var specs = new (NexusCue cue, string file, float vol)[]
+            {
+                (NexusCue.PortalDive, "sfx_nexus_dive.wav", 0.9f),
+                (NexusCue.Blink, "sfx_nexus_blink.wav", 0.7f),
+                (NexusCue.ReturnLand, "sfx_nexus_land.wav", 0.7f),
+                (NexusCue.RewardOpen, "sfx_nexus_reward.wav", 0.9f),
+                (NexusCue.ShardArrive, "sfx_nexus_shard.wav", 0.5f),
+                (NexusCue.Purchase, "sfx_nexus_purchase.wav", 0.9f),
+                (NexusCue.PurchaseDenied, "sfx_nexus_denied.wav", 0.7f),
+                (NexusCue.Equip, "sfx_nexus_equip.wav", 0.7f),
+                (NexusCue.PanelOpen, "sfx_nexus_panel_open.wav", 0.7f),
+                (NexusCue.PanelClose, "sfx_nexus_panel_close.wav", 0.7f),
+                (NexusCue.QuickJumpOpen, "sfx_nexus_quickjump.wav", 0.7f),
+            };
+
+            var entries = new NexusSfx.Entry[specs.Length];
+            for (int i = 0; i < specs.Length; i++)
+            {
+                string path = $"{AUDIO_DIR}/{specs[i].file}";
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clip == null) Debug.LogError($"[BuildSfx] Klip tidak ditemukan: {path}");
+                entries[i] = new NexusSfx.Entry
+                {
+                    cue = specs[i].cue,
+                    clip = clip,
+                    volume = specs[i].vol
+                };
+            }
+            sfx.Configure(entries);
         }
 
         private static void EnsureGameInfoDefaults(GameRegistry registry)
