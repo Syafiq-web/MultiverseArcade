@@ -66,6 +66,7 @@ namespace MultiverseArcade.Nexus.Hub
 
         public void SetOpen(bool open, Tab tab = Tab.Settings)
         {
+            if (open != IsOpen) NexusSfx.Play(open ? NexusCue.PanelOpen : NexusCue.PanelClose);
             if (open) { LoadValues(); ShowTab(tab); }
             else if (_dirty && SaveManager.Instance != null) { SaveManager.Instance.Save(); _dirty = false; }
             IsOpen = open;

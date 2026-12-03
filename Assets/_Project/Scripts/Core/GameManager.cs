@@ -154,6 +154,9 @@ namespace MultiverseArcade.Core
                 {
                     var info = _gameRegistry.GetGameByScene(sceneName);
                     CurrentGameId = info != null ? info.id : sceneName;
+                    // Musik game diambil dari GameInfo; tanpa musicStem, musik yang sedang jalan dibiarkan.
+                    if (info != null && info.musicStem != null && AudioManager.Instance != null)
+                        AudioManager.Instance.PlayMusic(info.musicStem);
                 }
                 else
                 {

@@ -53,6 +53,7 @@ namespace MultiverseArcade.Nexus.Hub
         {
             IsOpen = true;
             _dismiss = false;
+            NexusSfx.Play(NexusCue.RewardOpen);
             var b = r.breakdown;
 
             _title.text = info != null ? info.displayName : r.gameId;
@@ -192,6 +193,7 @@ namespace MultiverseArcade.Nexus.Hub
                 rt.localRotation = Quaternion.Euler(0f, 0f, 45f + k * 180f);
             });
             onArrive?.Invoke();
+            NexusSfx.Play(NexusCue.ShardArrive);
             if (rt != null) Destroy(rt.gameObject); // tiap partikel membersihkan dirinya sendiri
         }
 

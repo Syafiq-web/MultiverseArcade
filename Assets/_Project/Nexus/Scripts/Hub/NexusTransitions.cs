@@ -69,6 +69,7 @@ namespace MultiverseArcade.Nexus.Hub
             if (toPortal.magnitude > _blinkDistance)
             {
                 // Blink: layar berkedip warna dimensi, Wanderer & kamera pindah ke depan portal di puncak kedipan.
+                NexusSfx.Play(NexusCue.Blink);
                 yield return Animate(0.14f, k => SetFlash(WithAlpha(theme, Ease.OutQuad(k) * 0.85f)));
                 _wanderer.Teleport(portal.SpawnPoint.position, Quaternion.LookRotation(Flat(-forward)));
                 _camera.SnapToTarget();
@@ -81,6 +82,7 @@ namespace MultiverseArcade.Nexus.Hub
             Vector3 walkTo = new Vector3(portal.transform.position.x, walkFrom.y, portal.transform.position.z);
             _wanderer.SetScripted(true);
             _wanderer.transform.rotation = Quaternion.LookRotation(Flat(-forward));
+            NexusSfx.Play(NexusCue.PortalDive);
 
             yield return Animate(_diveDuration, k =>
             {
@@ -121,6 +123,7 @@ namespace MultiverseArcade.Nexus.Hub
             SetFlash(Color.clear);
             _wanderer.transform.position = land;
             _wanderer.Squash();
+            NexusSfx.Play(NexusCue.ReturnLand);
             _wanderer.SetScripted(false);
             _wanderer.InputLocked = true;
 

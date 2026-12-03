@@ -42,6 +42,7 @@ namespace MultiverseArcade.Nexus.Hub
 
         public void SetOpen(bool open, bool instant = false)
         {
+            if (!instant && open != IsOpen) NexusSfx.Play(open ? NexusCue.QuickJumpOpen : NexusCue.PanelClose);
             IsOpen = open;
             if (open) RefreshLabels();
             _group.interactable = open;

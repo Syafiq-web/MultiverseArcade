@@ -63,6 +63,7 @@ namespace MultiverseArcade.Nexus.Hub
 
         public void SetOpen(bool open)
         {
+            if (open != IsOpen) NexusSfx.Play(open ? NexusCue.PanelOpen : NexusCue.PanelClose);
             IsOpen = open;
             _group.interactable = open;
             _group.blocksRaycasts = open;
@@ -90,11 +91,13 @@ namespace MultiverseArcade.Nexus.Hub
             if (WalletService.IsEquipped(data, item))
             {
                 WalletService.Unequip(data, item);
+                NexusSfx.Play(NexusCue.Equip);
                 Say($"{item.displayName} dilepas.");
             }
             else if (WalletService.IsOwned(data, item))
             {
                 WalletService.Equip(data, _catalog, item);
+                NexusSfx.Play(NexusCue.Equip);
                 Say($"{item.displayName} dipakai.");
             }
             else
@@ -103,12 +106,15 @@ namespace MultiverseArcade.Nexus.Hub
                 {
                     case PurchaseResult.Purchased:
                         WalletService.Equip(data, _catalog, item);
+                        NexusSfx.Play(NexusCue.Purchase);
                         Say($"<color=#E8C77A>{item.displayName}</color> dibeli dan dipakai.");
                         break;
                     case PurchaseResult.NotEnoughShards:
+                        NexusSfx.Play(NexusCue.PurchaseDenied);
                         Say($"Shards kurang {item.price - data.shards} lagi untuk {item.displayName}.");
                         return;
                     case PurchaseResult.NotForSale:
+                        NexusSfx.Play(NexusCue.PurchaseDenied);
                         Say("Item eksklusif: kumpulkan 15 Sigil untuk membukanya.");
                         return;
                     default:

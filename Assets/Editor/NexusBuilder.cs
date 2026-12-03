@@ -102,6 +102,7 @@ namespace MultiverseArcade.EditorTools
             Volume diveVolume = BuildVolumes();
 
             var flowGo = new GameObject("_NexusFlow");
+            flowGo.AddComponent<NexusSfx>(); // klip diisi oleh BuildSfx (SPK-002); kosong = senyap
             var transitions = flowGo.AddComponent<NexusTransitions>();
             transitions.Configure(cam, wanderer, flash, diveVolume, coreCrystal, rewardPanel, hud, restoration);
             var flow = flowGo.AddComponent<NexusFlow>();
@@ -132,6 +133,12 @@ namespace MultiverseArcade.EditorTools
 
             foreach (var info in registry.games)
             {
+                // Arena Clash sudah memakai BGM ini; dicatat sebagai musicStem agar portal dan game memakai sumber yang sama.
+                if (info != null && info.id == "syafiq" && info.musicStem == null)
+                {
+                    info.musicStem = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/bgm_arcade_action.wav");
+                    EditorUtility.SetDirty(info);
+                }
                 if (info == null || !string.IsNullOrEmpty(info.ownerName)) continue;
                 if (defaults.TryGetValue(info.id, out var d))
                 {
@@ -505,7 +512,7 @@ namespace MultiverseArcade.EditorTools
                 AssetDatabase.CreateAsset(mat, path);
             }
             mat.SetFloat("_Surface", 1f);
-            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_Blend", 2f); // Additive: URP sendiri memilih DstBlend One, jadi nilai stabil antar build
             mat.SetOverrideTag("RenderType", "Transparent");
             mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             mat.SetInt("_DstBlend", (int)BlendMode.One); // aditif: veil bercahaya, bukan menutupi
@@ -634,7 +641,7 @@ namespace MultiverseArcade.EditorTools
                 AssetDatabase.CreateAsset(mat, path);
             }
             mat.SetFloat("_Surface", 1f);
-            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_Blend", 2f); // Additive: URP sendiri memilih DstBlend One, jadi nilai stabil antar build
             mat.SetOverrideTag("RenderType", "Transparent");
             mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             mat.SetInt("_DstBlend", (int)BlendMode.One);

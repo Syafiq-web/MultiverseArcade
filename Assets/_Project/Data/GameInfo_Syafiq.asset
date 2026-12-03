@@ -27,4 +27,4 @@ MonoBehaviour:
   sigilThresholds: 2c01000058020000e8030000
   scoreLabel: Points
   previewClip: {fileID: 0}
-  musicStem: {fileID: 0}
+  musicStem: {fileID: 8300000, guid: f6beca40ccc59a0449cdfb0275af90f5, type: 3}
