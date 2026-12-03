@@ -8,7 +8,6 @@ using MultiverseArcade.Nexus.Hub;
 using MultiverseArcade.Nexus.Meta;
 using TMPro;
 using UnityEditor;
-using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -32,7 +31,7 @@ namespace MultiverseArcade.EditorTools
         private const string MAT_DIR = "Assets/_Project/Nexus/Materials";
         private const string PROFILE_DIR = "Assets/_Project/Nexus/Settings";
         private const string DATA_DIR = "Assets/_Project/Nexus/Data";
-        private const string WANDERER_DIR = "Assets/_Project/Nexus/Art/Wanderer";
+        private const string CHIBI_GLB = "Assets/_Project/Nexus/Art/Chibi/PresidentialChibis.glb";
         private const string TEX_DIR = "Assets/_Project/Nexus/Art/Textures";
         private const string ART_MAT_DIR = "Assets/_Project/Nexus/Art/Materials";
         private const string FONT_DIR = "Assets/_Project/Nexus/Art/Fonts";
@@ -90,8 +89,8 @@ namespace MultiverseArcade.EditorTools
             BuildSky();
             var kiosks = new[]
             {
-                BuildKiosk("PrizeCounter", "Prize Counter", KioskType.PrizeCounter, new Vector3(-8f, 0f, -7.5f), mats),
-                BuildKiosk("Terminal", "Terminal", KioskType.Terminal, new Vector3(8f, 0f, -7.5f), mats),
+                BuildKiosk("PrizeCounter", "Prize Counter", KioskType.PrizeCounter, new Vector3(-8f, 0f, -7.5f), mats, 1),
+                BuildKiosk("Terminal", "Terminal", KioskType.Terminal, new Vector3(8f, 0f, -7.5f), mats, 2),
             };
             NexusRestoration restoration = BuildRestoration(coreCrystal, portals, mats);
 
@@ -401,7 +400,7 @@ namespace MultiverseArcade.EditorTools
             Stretch(details.rectTransform, new Vector2(16f, 12f), new Vector2(-16f, -58f));
         }
 
-        private static NexusKiosk BuildKiosk(string name, string label, KioskType type, Vector3 pos, Mats m)
+        private static NexusKiosk BuildKiosk(string name, string label, KioskType type, Vector3 pos, Mats m, int npcMeshIndex)
         {
             var root = new GameObject(name).transform;
             root.position = pos;
@@ -409,6 +408,19 @@ namespace MultiverseArcade.EditorTools
             Prim(PrimitiveType.Cube, "Counter", root, new Vector3(0f, 0.55f, 0f), new Vector3(1.8f, 1.1f, 0.9f), m.ObsidianLight);
             var top = Prim(PrimitiveType.Cube, "Top", root, new Vector3(0f, 1.12f, 0f), new Vector3(1.9f, 0.04f, 1f), m.GoldGlow);
             NoCollider(top);
+
+            var npcAnchor = new GameObject("NpcAnchor").transform;
+            npcAnchor.SetParent(root, false);
+            npcAnchor.localPosition = new Vector3(0f, 0f, -0.95f);
+            var npc = InstantiateChibiMesh(npcMeshIndex, npcAnchor, 1.5f, out _, out _);
+            if (npc != null)
+            {
+                var motion = npc.AddComponent<NexusAmbientMotion>();
+                var so = new SerializedObject(motion);
+                so.FindProperty("_spinDegreesPerSecond").floatValue = 0f;
+                so.FindProperty("_floatAmplitude").floatValue = 0.03f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             var canvasGo = new GameObject("Label", typeof(RectTransform), typeof(Canvas));
             canvasGo.transform.SetParent(root, false);
@@ -731,39 +743,8 @@ namespace MultiverseArcade.EditorTools
             var visual = new GameObject("Visual").transform;
             visual.SetParent(go.transform, false);
 
-            EnsureWandererAssets(out var modelAsset, out var animController, out var avatar);
-            var model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, visual);
-            model.name = "CharacterModel";
-            model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            model.transform.localScale = Vector3.one;
-
-            var renderers = model.GetComponentsInChildren<Renderer>();
-            var smr = model.GetComponentInChildren<SkinnedMeshRenderer>();
-            Renderer bodyRenderer = smr != null ? (Renderer)smr : renderers.FirstOrDefault();
-            Bounds bounds = CalculateHierarchyBounds(renderers);
-            float scale = bounds.size.y > 0.001f ? 1.7f / bounds.size.y : 1f;
-            model.transform.localScale = Vector3.one * scale;
-            model.transform.localPosition = new Vector3(0f, -bounds.min.y * scale, 0f);
-
-            foreach (var r in renderers)
-            {
-                r.sharedMaterial = m.Wanderer;
-                if (r is SkinnedMeshRenderer skinned)
-                {
-                    // Pastikan SkinnedMeshRenderer tidak ter-frustum-cull akibat localBounds setelah skala ulang.
-                    skinned.updateWhenOffscreen = true;
-                }
-            }
-
-            var anim = model.GetComponent<Animator>();
-            if (anim == null) anim = model.AddComponent<Animator>();
-            if (avatar != null) anim.avatar = avatar;
-            anim.runtimeAnimatorController = animController;
-            anim.applyRootMotion = false;
-
-            Bounds scaledBounds = CalculateHierarchyBounds(renderers);
-            float headTopY = scaledBounds.size.y > 0.001f ? scaledBounds.max.y + 0.02f : 1.72f;
-            Debug.Log($"[NexusBuilder] Wanderer scale={scale:F3} headTopY={headTopY:F3} avatar={(anim.avatar != null && anim.avatar.isValid)}");
+            InstantiateChibiMesh(0, visual, 1.6f, out var bodyRenderer, out float topY);
+            float headTopY = topY > 0.01f ? topY + 0.02f : 1.62f;
 
             var head = new GameObject("HeadAnchor").transform;
             head.SetParent(visual, false);
@@ -782,131 +763,71 @@ namespace MultiverseArcade.EditorTools
 
             var wc = go.AddComponent<WandererController>();
             wc.Configure(visual);
-            go.AddComponent<WandererAnimatorDriver>();
             appearance = go.AddComponent<WandererAppearance>();
             appearance.Configure(bodyRenderer, head, trail, m.PortalAccent);
+            appearance.BodyTintStrength = 0.35f;
             return wc;
         }
 
-        private static Bounds CalculateHierarchyBounds(Renderer[] renderers)
+        private static GameObject InstantiateChibiMesh(int meshIndex, Transform parent, float targetHeight,
+            out MeshRenderer selectedRenderer, out float topY)
         {
-            var combined = new Bounds();
-            bool hasBounds = false;
-            foreach (var r in renderers)
+            selectedRenderer = null;
+            topY = targetHeight;
+
+            var glbPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CHIBI_GLB);
+            if (glbPrefab == null)
             {
-                if (r == null) continue;
-                Bounds b = r.bounds;
-                if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null)
-                {
-                    Bounds mb = smr.sharedMesh.bounds;
-                    Vector3 center = smr.transform.TransformPoint(mb.center);
-                    Vector3 ext = Vector3.Scale(mb.extents, smr.transform.lossyScale);
-                    b = new Bounds(center, ext * 2f);
-                }
-                if (!hasBounds)
-                {
-                    combined = b;
-                    hasBounds = true;
-                }
-                else
-                {
-                    combined.Encapsulate(b);
-                }
+                Debug.LogError($"[NexusBuilder] GLB tidak ditemukan di {CHIBI_GLB}");
+                return null;
             }
-            return combined;
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(glbPrefab, parent);
+            instance.name = $"Chibi_{meshIndex}";
+            // Model di glb menghadap +X; putar -90 derajat di Y agar wajah menghadap +Z lokal.
+            instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, -90f, 0f));
+            instance.transform.localScale = Vector3.one;
+
+            var renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
+            if (renderers.Length == 0)
+            {
+                Debug.LogError($"[NexusBuilder] Tidak ada MeshRenderer di {CHIBI_GLB}");
+                UnityEngine.Object.DestroyImmediate(instance);
+                return null;
+            }
+
+            int idx = Mathf.Clamp(meshIndex, 0, renderers.Length - 1);
+            selectedRenderer = renderers[idx];
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (i != idx && renderers[i] != null) UnityEngine.Object.DestroyImmediate(renderers[i].gameObject);
+            }
+
+            var mf = selectedRenderer.GetComponent<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null)
+            {
+                Bounds b = TransformMeshBoundsToRoot(mf.sharedMesh.bounds, selectedRenderer.transform, instance.transform);
+                float scale = b.size.y > 0.001f ? targetHeight / b.size.y : 1f;
+                instance.transform.localScale = Vector3.one * scale;
+                instance.transform.localPosition = instance.transform.localRotation * new Vector3(-b.center.x * scale, -b.min.y * scale, -b.center.z * scale);
+                topY = b.max.y * scale + instance.transform.localPosition.y;
+                int tris = mf.sharedMesh.triangles.Length / 3;
+                Debug.Log($"[NexusBuilder] Chibi[{idx}] mesh={mf.sharedMesh.name} tris={tris} scale={scale:F3} topY={topY:F3}");
+            }
+            return instance;
         }
 
-        private static void EnsureWandererAssets(out GameObject modelAsset, out RuntimeAnimatorController controller, out Avatar avatar)
+        private static Bounds TransformMeshBoundsToRoot(Bounds meshBounds, Transform meshTransform, Transform rootTransform)
         {
-            string charPath = $"{WANDERER_DIR}/characterMedium.fbx";
-            string idlePath = $"{WANDERER_DIR}/idle.fbx";
-            string runPath = $"{WANDERER_DIR}/run.fbx";
-            string ctrlPath = $"{WANDERER_DIR}/WandererAnimator.controller";
-
-            var charImp = AssetImporter.GetAtPath(charPath) as ModelImporter;
-            if (charImp != null && (charImp.animationType != ModelImporterAnimationType.Human ||
-                                    charImp.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel))
-            {
-                charImp.animationType = ModelImporterAnimationType.Human;
-                charImp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-                charImp.SaveAndReimport();
-            }
-
-            modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(charPath);
-            avatar = AssetDatabase.LoadAllAssetsAtPath(charPath).OfType<Avatar>().FirstOrDefault();
-
-            var idleClip = EnsureLoopingClip(idlePath, avatar);
-            var runClip = EnsureLoopingClip(runPath, avatar);
-
-            var ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath);
-            if (ac == null)
-            {
-                ac = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
-                ac.AddParameter("Speed", AnimatorControllerParameterType.Float);
-                var rootSm = ac.layers[0].stateMachine;
-                var tree = new BlendTree
-                {
-                    name = "Locomotion",
-                    blendType = BlendTreeType.Simple1D,
-                    blendParameter = "Speed",
-                    useAutomaticThresholds = false
-                };
-                AssetDatabase.AddObjectToAsset(tree, ac);
-                if (idleClip != null) tree.AddChild(idleClip, 0f);
-                if (runClip != null) tree.AddChild(runClip, 0.6f);
-                var state = rootSm.AddState("Locomotion");
-                state.motion = tree;
-                rootSm.defaultState = state;
-                EditorUtility.SetDirty(ac);
-                AssetDatabase.SaveAssets();
-            }
-            controller = ac;
-        }
-
-        private static AnimationClip EnsureLoopingClip(string fbxPath, Avatar sourceAvatar)
-        {
-            var imp = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
-            if (imp != null)
-            {
-                bool dirty = false;
-                if (imp.animationType != ModelImporterAnimationType.Human)
-                {
-                    imp.animationType = ModelImporterAnimationType.Human;
-                    dirty = true;
-                }
-                if (imp.avatarSetup != ModelImporterAvatarSetup.CopyFromOther)
-                {
-                    imp.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-                    dirty = true;
-                }
-                if (sourceAvatar != null && imp.sourceAvatar != sourceAvatar)
-                {
-                    imp.sourceAvatar = sourceAvatar;
-                    dirty = true;
-                }
-
-                var clips = imp.clipAnimations != null && imp.clipAnimations.Length > 0
-                    ? imp.clipAnimations
-                    : imp.defaultClipAnimations;
-                if (clips != null && clips.Length > 0)
-                {
-                    for (int i = 0; i < clips.Length; i++)
-                    {
-                        if (!clips[i].loopTime)
-                        {
-                            clips[i].loopTime = true;
-                            dirty = true;
-                        }
-                    }
-                    if (dirty) imp.clipAnimations = clips;
-                }
-
-                if (dirty) imp.SaveAndReimport();
-            }
-
-            return AssetDatabase.LoadAllAssetsAtPath(fbxPath)
-                .OfType<AnimationClip>()
-                .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+            Matrix4x4 m = rootTransform.worldToLocalMatrix * meshTransform.localToWorldMatrix;
+            Vector3 c = meshBounds.center;
+            Vector3 e = meshBounds.extents;
+            var result = new Bounds(m.MultiplyPoint3x4(c + new Vector3(-e.x, -e.y, -e.z)), Vector3.zero);
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                    for (int z = -1; z <= 1; z += 2)
+                        result.Encapsulate(m.MultiplyPoint3x4(c + new Vector3(e.x * x, e.y * y, e.z * z)));
+            return result;
         }
 
         private static Material TrailMaterial()

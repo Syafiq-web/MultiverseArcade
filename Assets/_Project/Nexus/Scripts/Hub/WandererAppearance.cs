@@ -17,8 +17,10 @@ namespace MultiverseArcade.Nexus.Hub
         [SerializeField] private Material _accentMaterial;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int GltfBaseColorId = Shader.PropertyToID("baseColorFactor");
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
+        private int _bodyColorId = BaseColorId;
         private Color _defaultBody = Color.white;
         private bool _captured;
         private GameObject _headgear;
@@ -33,13 +35,17 @@ namespace MultiverseArcade.Nexus.Hub
         }
 
         public HeadgearShape CurrentHeadgear { get; private set; }
+        [field: SerializeField] public float BodyTintStrength { get; set; } = 1f;
 
         public void Apply(SaveData data, CosmeticCatalog catalog)
         {
             _mpb ??= new MaterialPropertyBlock();
             if (!_captured && _body != null)
             {
-                _defaultBody = _body.sharedMaterial.GetColor(BaseColorId);
+                var mat = _body.sharedMaterial;
+                _bodyColorId = mat.HasProperty(BaseColorId) ? BaseColorId
+                    : (mat.HasProperty(GltfBaseColorId) ? GltfBaseColorId : BaseColorId);
+                _defaultBody = mat.HasProperty(_bodyColorId) ? mat.GetColor(_bodyColorId) : Color.white;
                 _captured = true;
             }
 
@@ -47,7 +53,7 @@ namespace MultiverseArcade.Nexus.Hub
             if (_body != null)
             {
                 _body.GetPropertyBlock(_mpb);
-                _mpb.SetColor(BaseColorId, bodyItem != null ? bodyItem.color : _defaultBody);
+                _mpb.SetColor(_bodyColorId, bodyItem != null ? Color.Lerp(_defaultBody, bodyItem.color, BodyTintStrength) : _defaultBody);
                 _body.SetPropertyBlock(_mpb);
             }
 
