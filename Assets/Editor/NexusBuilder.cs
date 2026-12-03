@@ -1105,25 +1105,25 @@ namespace MultiverseArcade.EditorTools
 
             var baseProfile = Profile("NexusBase", p =>
             {
-                var bloom = p.Add<Bloom>(true);
+                var bloom = Comp<Bloom>(p);
                 bloom.intensity.Override(0.9f);
                 bloom.threshold.Override(0.9f);
                 bloom.scatter.Override(0.7f);
-                var vignette = p.Add<Vignette>(true);
+                var vignette = Comp<Vignette>(p);
                 vignette.intensity.Override(0.25f);
                 vignette.smoothness.Override(0.45f);
-                var color = p.Add<ColorAdjustments>(true);
+                var color = Comp<ColorAdjustments>(p);
                 color.contrast.Override(8f);
                 color.saturation.Override(6f);
             });
             var diveProfile = Profile("NexusDive", p =>
             {
-                var lens = p.Add<LensDistortion>(true);
+                var lens = Comp<LensDistortion>(p);
                 lens.intensity.Override(-0.65f);
                 lens.scale.Override(0.9f);
-                var chroma = p.Add<ChromaticAberration>(true);
+                var chroma = Comp<ChromaticAberration>(p);
                 chroma.intensity.Override(1f);
-                var color = p.Add<ColorAdjustments>(true);
+                var color = Comp<ColorAdjustments>(p);
                 color.postExposure.Override(1.3f);
                 color.saturation.Override(25f);
             });
@@ -1151,11 +1151,12 @@ namespace MultiverseArcade.EditorTools
                 profile = ScriptableObject.CreateInstance<VolumeProfile>();
                 AssetDatabase.CreateAsset(profile, path);
             }
-            foreach (var c in profile.components.ToList()) UnityEngine.Object.DestroyImmediate(c, true);
-            profile.components.Clear();
+            // Komponen yang sudah ada dipakai ulang dan hanya nilainya yang ditimpa. Menghapus lalu membuat ulang
+            // komponen setiap build mengganti fileID sub-asset, sehingga file profile selalu tampil berubah di git.
             fill(profile);
             foreach (var c in profile.components)
             {
+                if (EditorUtility.IsPersistent(c)) continue; // sudah tersimpan di file profile
                 c.name = c.GetType().Name;
                 AssetDatabase.AddObjectToAsset(c, profile);
             }
@@ -1163,6 +1164,9 @@ namespace MultiverseArcade.EditorTools
             AssetDatabase.SaveAssets();
             return profile;
         }
+
+        private static T Comp<T>(VolumeProfile p) where T : VolumeComponent =>
+            p.TryGet(out T existing) ? existing : p.Add<T>(true);
 
         private static void BuildEventSystem()
         {
