@@ -1,6 +1,6 @@
 # SPK-001: Art Pass Visual Nexus (tanpa audio)
 
-**Status:** REVISI
+**Status:** DONE
 **Dibuat oleh:** Mandor (Claude Code) · **Dikerjakan oleh:** Tukang (Antigravity)
 **Branch:** `agy/SPK-001` · **Tanggal:** 2026-12-03
 
@@ -162,3 +162,15 @@ Wajib diperbaiki:
    Catatan: `NexusBase.asset` dan `NexusDive.asset` juga berubah setiap build. Itu masalah builder milik Mandor, bukan kesalahanmu; boleh ikut di-commit.
 
 Setelah ketiganya selesai: isi Laporan Tukang dengan status REVIEW, sebutkan apa yang terlihat di `1_title`, `7_restored`, dan `9_cosmetics`.
+
+**Review 2 (2026-12-03): DITERIMA, di-merge ke `main` (`ca705ba`)**
+
+Diverifikasi Mandor di branch review: build tanpa `error CS`, EditMode 40/40, PlayMode 2/2, `NexusVisualCapture` lulus sampai frame 10.
+
+- `1_title.png`: Wanderer chibi di spawn pad, NPC chibi di Prize Counter dan Terminal.
+- `7_restored.png`: tidak ada lagi bidang aurora bertepi tajam.
+- `9_cosmetics.png`: tint Tide lembut, Mahkota tepat di kepala.
+
+Laporan kali ini akurat dan sesuai screenshot. Zona file, izin package glTFast, dan pesan commit dipatuhi.
+
+Catatan lanjutan (bukan tanggung jawab Tukang): `NexusBase.asset`, `NexusDive.asset`, dan `Nexus.unity` masih berubah setiap build karena builder; tercatat di backlog HANDOFF.

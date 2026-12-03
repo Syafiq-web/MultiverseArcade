@@ -8,7 +8,7 @@ Dokumen ini adalah titik masuk untuk melanjutkan pekerjaan dari sesi lain tanpa 
 
 ## 1. Ringkasan dalam Satu Paragraf
 
-Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama berupa menu datar sudah diganti **The Nexus**: platform 3D yang bisa dijelajahi, dengan 5 portal (satu per game), meta-layer Shards, Sigil, Resonansi Harian, Prize Counter, Terminal, dan Restorasi Nexus level 0 sampai 4. Milestone M1 sampai M4 selesai, teruji, dan sudah di `main`. M5 (art pass) sedang dikerjakan Antigravity lewat SPK-001 dan **belum** di-merge.
+Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama berupa menu datar sudah diganti **The Nexus**: platform 3D yang bisa dijelajahi, dengan 5 portal (satu per game), meta-layer Shards, Sigil, Resonansi Harian, Prize Counter, Terminal, dan Restorasi Nexus level 0 sampai 4. Milestone M1 sampai M4 selesai, teruji, dan sudah di `main`. Art pass visual M5 (SPK-001, dikerjakan Antigravity) sudah diterima dan di-merge pada 2026-12-03. Sisa M5: audio dan preview video portal.
 
 ## 2. Status Milestone (GDD v3.0 bagian 9)
 
@@ -18,21 +18,13 @@ Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama be
 | M2 | Scene Nexus greybox, Wanderer, kamera, 5 portal, Quick Jump, navigasi | Selesai, di `main` |
 | M3 | Portal Dive, terowongan dimensi, Return Sequence, panel hadiah, stress test 20x | Selesai, di `main` |
 | M4 | Prize Counter, 8 kosmetik + Nexus Warden, Restorasi level 0-4, Terminal | Selesai, di `main` |
-| M5 | Art pass visual (SPK-001), audio (belum ada SPK), preview video portal | **Berjalan** |
+| M5 | Art pass visual (SPK-001, selesai), audio (belum ada SPK), preview video portal | **Berjalan** |
 
 Arena Clash (game Syafiq) sudah melapor `GameResult` ke hub. Game Jaya, Prima, Brili, Risa: belum dimulai, portalnya tampil Sealed.
 
 ## 3. Pekerjaan yang Sedang Berjalan
 
-### SPK-001 Art Pass Nexus (branch `agy/SPK-001`, status REVISI)
-
-- File: `docs/work-orders/SPK-001-art-pass-nexus.md`. Bagian "Catatan Review Mandor" berisi revisi yang harus dikerjakan.
-- Sudah diterima Mandor: lantai ubin + normal map, batu pilar, starfield + nebula, portal swirl + partikel, font Cinzel.
-- Revisi terbuka:
-  1. Wanderer diganti **model chibi** dari `D:\Downloads\presidential-chibis.zip` (keputusan Pemilik). Mesh 1 = Wanderer, mesh 2 = NPC Prize Counter, mesh 3 = NPC Terminal. Import via package `com.unity.cloud.gltfast` (izin khusus SPK ini). Aset Kenney untuk Wanderer dihapus.
-  2. Aurora Restorasi diberi tekstur tirai bergradasi (sudah ada commit `9710e24` dari Antigravity, belum direview).
-  3. Output builder wajib ikut di-commit.
-- **Langkah Mandor berikutnya:** saat Antigravity lapor REVIEW, jalankan review (lihat bagian 5), lalu merge `agy/SPK-001` ke `main` dengan `--no-ff`, atau tulis Review 2.
+Tidak ada SPK yang terbuka. SPK-001 (art pass visual Nexus) berstatus DONE: lantai dan batu bertekstur CC0, starfield dan nebula, portal berpusar dengan partikel, font Cinzel, Wanderer dan dua NPC kios memakai model chibi Tripo (package `com.unity.cloud.gltfast` 6.10.1). Wanderer statis tanpa rig; geraknya dari efek prosedural `WandererController`.
 
 ### Catatan untuk Pemilik
 
