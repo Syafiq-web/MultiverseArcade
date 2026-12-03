@@ -32,6 +32,8 @@ namespace MultiverseArcade.EditorTools
         private const string PROFILE_DIR = "Assets/_Project/Nexus/Settings";
         private const string DATA_DIR = "Assets/_Project/Nexus/Data";
         private const string WANDERER_DIR = "Assets/_Project/Nexus/Art/Wanderer";
+        private const string TEX_DIR = "Assets/_Project/Nexus/Art/Textures";
+        private const string ART_MAT_DIR = "Assets/_Project/Nexus/Art/Materials";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -228,7 +230,7 @@ namespace MultiverseArcade.EditorTools
             var root = new GameObject("Platform").transform;
 
             // Cylinder bawaan memakai CapsuleCollider yang membulat; ganti MeshCollider agar lantai benar-benar datar.
-            var floor = Prim(PrimitiveType.Cylinder, "Floor", root, new Vector3(0f, -0.2f, 0f), new Vector3(26f, 0.2f, 26f), m.Obsidian);
+            var floor = Prim(PrimitiveType.Cylinder, "Floor", root, new Vector3(0f, -0.2f, 0f), new Vector3(26f, 0.2f, 26f), m.Floor);
             UnityEngine.Object.DestroyImmediate(floor.GetComponent<Collider>());
             floor.AddComponent<MeshCollider>();
 
@@ -1117,14 +1119,75 @@ namespace MultiverseArcade.EditorTools
         #region Helpers
         private sealed class Mats
         {
-            public readonly Material Obsidian = Lit("M_Nexus_Obsidian", NexusBuilder.Obsidian, 0.55f);
-            public readonly Material ObsidianLight = Lit("M_Nexus_ObsidianLight", NexusBuilder.ObsidianLight, 0.35f);
+            public readonly Material Floor;
+            public readonly Material Obsidian;
+            public readonly Material ObsidianLight;
             public readonly Material GoldGlow = Lit("M_Nexus_GoldGlow", Gold * 0.6f, 0.6f, Gold * 1.2f);
             public readonly Material CoreCrystal = Lit("M_Nexus_CoreCrystal", Gold, 0.9f, Gold * 0.9f);
             public readonly Material Wanderer = Lit("M_Nexus_Wanderer", Hex("D9D2E6"), 0.3f);
             // Warna dan emisi diatur per portal lewat MaterialPropertyBlock; keyword _EMISSION wajib aktif.
             public readonly Material PortalSurface = Lit("M_Nexus_PortalSurface", Color.gray, 0.95f, Color.black);
             public readonly Material PortalAccent = Lit("M_Nexus_PortalAccent", Hex("1A1622"), 0.5f, Color.black);
+
+            public Mats()
+            {
+                var tileAlbedo = EnsureTexture($"{TEX_DIR}/Tiles141_1K-JPG_Color.jpg", false);
+                var tileNormal = EnsureTexture($"{TEX_DIR}/Tiles141_1K-JPG_NormalGL.jpg", true);
+                var rockAlbedo = EnsureTexture($"{TEX_DIR}/Rock062_1K-JPG_Color.jpg", false);
+                var rockNormal = EnsureTexture($"{TEX_DIR}/Rock062_1K-JPG_NormalGL.jpg", true);
+
+                Floor = LitTextured($"{ART_MAT_DIR}/M_Nexus_Floor.mat", new Color(0.21f, 0.18f, 0.33f), 0.52f,
+                    tileAlbedo, tileNormal, 0.8f, new Vector2(6.5f, 6.5f));
+                Obsidian = LitTextured($"{MAT_DIR}/M_Nexus_Obsidian.mat", new Color(0.54f, 0.45f, 0.93f), 0.4f,
+                    rockAlbedo, rockNormal, 0.85f, new Vector2(2f, 2f));
+                ObsidianLight = LitTextured($"{MAT_DIR}/M_Nexus_ObsidianLight.mat", new Color(0.78f, 0.68f, 1.0f), 0.35f,
+                    rockAlbedo, rockNormal, 0.75f, new Vector2(2f, 2f));
+            }
+        }
+
+        private static Texture2D EnsureTexture(string path, bool isNormal)
+        {
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (imp != null)
+            {
+                bool dirty = false;
+                var targetType = isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                if (imp.textureType != targetType) { imp.textureType = targetType; dirty = true; }
+                if (imp.maxTextureSize != 1024) { imp.maxTextureSize = 1024; dirty = true; }
+                if (imp.textureCompression != TextureImporterCompression.Compressed)
+                {
+                    imp.textureCompression = TextureImporterCompression.Compressed;
+                    dirty = true;
+                }
+                if (!imp.mipmapEnabled) { imp.mipmapEnabled = true; dirty = true; }
+                if (dirty) imp.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static Material LitTextured(string path, Color baseColor, float smoothness, Texture2D albedo,
+            Texture2D normal, float bumpScale, Vector2 tiling)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", baseColor);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.SetTexture("_BaseMap", albedo);
+            mat.SetTextureScale("_BaseMap", tiling);
+            if (normal != null)
+            {
+                mat.EnableKeyword("_NORMALMAP");
+                mat.SetTexture("_BumpMap", normal);
+                mat.SetTextureScale("_BumpMap", tiling);
+                mat.SetFloat("_BumpScale", bumpScale);
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static Material Lit(string name, Color baseColor, float smoothness, Color? emission = null)
