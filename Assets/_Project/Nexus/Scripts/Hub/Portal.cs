@@ -30,12 +30,15 @@ namespace MultiverseArcade.Nexus.Hub
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+        private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
         private static readonly Color SealedColor = new Color(0.16f, 0.15f, 0.2f);
 
         private MaterialPropertyBlock _mpb;
+        private ParticleSystem _particles;
         private float _previewAlpha;
         private float _pulse;
         private float _flash; // 1 -> 0: kilatan aksen saat Sigil baru menyala
+        private float _scrollOffset;
 
         /// <summary>Titik tengah permukaan portal (target kamera Portal Dive).</summary>
         public Vector3 SurfaceCenter => _surface != null ? _surface.transform.position : transform.position + Vector3.up * 2f;
@@ -65,6 +68,8 @@ namespace MultiverseArcade.Nexus.Hub
             _details = details;
         }
 
+        private void Awake() => _particles = GetComponentInChildren<ParticleSystem>();
+
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
@@ -75,6 +80,19 @@ namespace MultiverseArcade.Nexus.Hub
                 ? PortalState.Resonating : PortalState.Open;
 
             if (_ring != null) _ring.gameObject.SetActive(State == PortalState.Resonating);
+            if (_particles != null)
+            {
+                if (State == PortalState.Sealed)
+                {
+                    _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+                else
+                {
+                    var main = _particles.main;
+                    main.startColor = ThemeColor;
+                    _particles.Play(true);
+                }
+            }
             ApplyColor(1f);
             WriteLabels(save);
         }
@@ -106,6 +124,8 @@ namespace MultiverseArcade.Nexus.Hub
             float depth = State == PortalState.Resonating ? 0.45f : 0.2f;
             _pulse += Time.deltaTime * speed;
             _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 0.8f);
+            float scrollSpeed = State == PortalState.Resonating ? 0.18f : 0.08f;
+            _scrollOffset = (_scrollOffset + scrollSpeed * Time.deltaTime) % 1f;
             ApplyColor(1f + Mathf.Sin(_pulse) * depth + _flash * 4f);
         }
 
@@ -120,6 +140,7 @@ namespace MultiverseArcade.Nexus.Hub
                 _surface.GetPropertyBlock(_mpb);
                 _mpb.SetColor(BaseColorId, baseColor);
                 _mpb.SetColor(EmissionId, emission);
+                _mpb.SetVector(BaseMapStId, new Vector4(1f, 1f, 0f, _scrollOffset));
                 _surface.SetPropertyBlock(_mpb);
             }
 

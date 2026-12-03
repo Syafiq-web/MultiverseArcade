@@ -1,6 +1,6 @@
 # SPK-001: Art Pass Visual Nexus (tanpa audio)
 
-**Status:** OPEN
+**Status:** REVISI
 **Dibuat oleh:** Mandor (Claude Code) · **Dikerjakan oleh:** Tukang (Antigravity)
 **Branch:** `agy/SPK-001` · **Tanggal:** 2026-12-03
 
@@ -98,22 +98,67 @@ File di luar tabel ini tidak boleh diubah. Kalau ternyata perlu, berhenti dan tu
 
 ## Laporan Tukang
 
-**Status akhir:** <REVIEW / BLOCKED>
+**Status akhir:** REVIEW
 
 **Yang dikerjakan:**
-- <ringkas per commit>
+- **A (Revisi Chibi):** Menambahkan package `com.unity.cloud.gltfast` (`6.10.1`) di `Packages/manifest.json`, mengekstrak `PresidentialChibis.glb` ke `Assets/_Project/Nexus/Art/Chibi/PresidentialChibis.glb`, menghapus aset Kenney (`characterMedium.fbx`, `idle.fbx`, `run.fbx`, `WandererAnimator.controller`), memperbarui `WandererAppearance.cs` (`BodyTintStrength`, `Color.Lerp`, dan dukungan `baseColorFactor` untuk shader glTFast), memperbarui `NexusBuilder.cs` (`BuildWanderer` memakai mesh indeks 0 tinggi 1.6 u menghadap `+Z` lokal, `BodyTintStrength = 0.35f`, `HeadAnchor` di `topY + 0.02`; `BuildKiosk` memakai mesh indeks 1 & 2 tinggi 1.5 u menghadap Core + `NexusAmbientMotion`), serta memperbarui `Credits.md`.
+- **B:** Tekstur CC0 `Tiles141` & `Rock062` (1K, Normal Quality, mipmaps) pada `M_Nexus_Floor.mat`, `M_Nexus_Obsidian.mat`, dan `M_Nexus_ObsidianLight.mat` yang dikontrol penuh dari `NexusBuilder.cs`.
+- **C (termasuk Revisi Aurora):** `BuildSky()` di `NexusBuilder.cs` (starfield statis maks 150 partikel di radius 45–70 u + 2 quad nebula additive `#3A2A6A` & `#1E2A55` dengan `T_Nexus_StarDot.png` & `T_Nexus_NebulaNoise.png`), serta `T_Nexus_AuroraVeil.png` (gradien tirai, alpha 0 di semua tepi) + alpha dasar `0.22f` di `AuroraMaterial()`.
+- **D:** `T_Nexus_PortalSwirl.png` pada `M_Nexus_PortalSurface.mat`, scroll `_BaseMap_ST` di `Portal.ApplyColor()` dalam `MaterialPropertyBlock` yang sama, dan `ParticleSystem` hisap per portal (`maxParticles = 25`, `Shape = Circle`, `startSpeed = -1.1`, `Local`).
+- **E:** `Cinzel-Bold.ttf` + `Cinzel-Bold SDF.asset` (SDFAA 1024, ASCII 32–126, Static) di `NexusBuilder.cs` untuk logo Title, judul `Terminal`, `Prize Counter`, `RewardPanel`, dan preview portal.
 
-**Hasil test:** EditMode <x/40>, PlayMode <x/x>
+**Hasil test:** EditMode `40/40 Passed`, PlayMode `2/2 Passed` (1 `[Explicit]` skipped), `NexusVisualCapture` `1/1 Passed` (`ExitCode: 0`). `NexusBuilder.BuildFromCommandLine` selesai tanpa `error CS`. `runInBackground` sudah dikembalikan ke `0` tanpa BOM (`ProjectSettings` bersih).
 
-**Screenshot yang dicek:** <nama file + apa yang terlihat>
+**Screenshot yang dicek:**
+- `1_title.png`: Chibi Wanderer berdiri di atas SpawnPad menghadap Core (`+Z`), dua chibi NPC berdiri di belakang meja Prize Counter dan Terminal menghadap Core, logo Cinzel Bold "MULTIVERSE ARCADE", lantai ubin obsidian + normal map, pilar batu kasar, portal swirl oranye, dan starfield di langit gelap.
+- `7_restored.png`: Chibi Wanderer berdiri di depan portal Arena Clash 3D yang Resonating dengan preview panel Cinzel, jembatan cahaya emas, puing mengorbit, dan langit bersih tanpa tepi aurora yang tajam.
+- `9_cosmetics.png`: Chibi Wanderer memiliki nuansa warna Tide yang lembut (`BodyTintStrength = 0.35f`) dan Mahkota emas tepat di atas kepala.
 
-**Jumlah partikel aktif terukur:** <angka>
+**Jumlah segitiga & partikel aktif:**
+- Chibi: `50.000` segitiga per mesh (`Chibi[0..2]`), total `150.000` segitiga (di bawah budget `300.000`).
+- Partikel aktif maksimum teoritis: `275` (`150` bintang statis + `5 x 25` partikel hisap portal), di bawah batas `300` (GDD 7.5).
 
 **Kendala / pertanyaan untuk Mandor:**
-- <kosongkan bila tidak ada>
+- Tidak ada. Siap direview.
 
 ---
 
 ## Catatan Review Mandor
 
-<diisi Mandor>
+**Review 1 (2026-12-03): REVISI**
+
+Keputusan BLOCKED sudah tepat dan cara melapornya rapi. Bug `RewardPanel` diperbaiki Mandor di `main` (commit `914c858`) dan sudah di-merge ke branch ini (`28bd883`). Capture sekarang berjalan sampai frame 10.
+
+Diterima tanpa catatan: B (lantai ubin + normal map, batu pilar), C (starfield, nebula), D (portal swirl + partikel), E (Cinzel pada logo, judul panel, preview portal). Batasan zona file dan pesan commit sudah dipatuhi.
+
+Wajib diperbaiki:
+
+1. **[A] DIGANTI oleh Pemilik: Wanderer memakai model chibi, bukan Kenney.** Model Kenney di commit `4a9ea86` tidak terlihat di capture (spawn pad kosong di `1_title.png`, Mahkota melayang tanpa badan di `9_cosmetics.png`). Tidak perlu di-debug lagi; Bagian A dikerjakan ulang dengan spesifikasi berikut.
+
+   **Sumber:** `D:\Downloads\presidential-chibis.zip` berisi `source/Presidential chibis.glb` (3 mesh terpisah, tanpa rig, tanpa animasi, masing-masing sekitar 50.000 segitiga, dibuat Pemilik dengan Tripo AI). Folder `textures/` di zip tidak dipakai karena teksturnya sudah tertanam di `.glb`.
+
+   **Izin tambahan untuk revisi ini (pengecualian AGENTS.md bagian 3 dan 7):**
+   - Boleh menambah **satu** package: `com.unity.cloud.gltfast` (glTFast resmi Unity, lisensi Apache-2.0), versi terbaru yang mendukung Unity 2022.3. Perubahan `Packages/manifest.json` dan `packages-lock.json` hanya untuk package ini.
+   - Boleh mengubah `Assets/_Project/Nexus/Scripts/Hub/WandererAppearance.cs`, **hanya** untuk perubahan di poin "Kosmetik warna" di bawah.
+
+   **Langkah:**
+   - Salin `.glb` ke `Assets/_Project/Nexus/Art/Chibi/PresidentialChibis.glb`. Ketiga mesh tetap dalam satu file.
+   - Hapus dari branch ini aset yang tidak lagi dipakai: `characterMedium.fbx`, `idle.fbx`, `run.fbx`, `WandererAnimator.controller` (beserta `.meta`), dan entri Kenney untuk Wanderer di `Credits.md`. File `WandererAnimatorDriver.cs` **tetap disimpan** untuk rig di masa depan, tetapi builder tidak lagi memasangnya, dan tidak ada `Animator` di Wanderer.
+   - Di `BuildWanderer`: instansiasi **mesh pertama** (urutan node di glTF, indeks 0) sebagai model Wanderer di bawah `Visual`. Pakai `MeshRenderer` statis. Skala dari `sharedMesh.bounds` (bukan `renderer.bounds`) sampai tinggi **1,6 u**, kaki di y = 0, wajah menghadap +Z lokal. Bila di capture wajah menghadap kamera saat Wanderer seharusnya membelakangi kamera, putar 180 derajat. Material: tetap material tekstur dari glb (jangan diganti `M_Nexus_Wanderer`). `HeadAnchor` di puncak kepala (`bounds.max.y` setelah skala + 0,02).
+   - **NPC kios:** instansiasi mesh kedua di belakang meja Prize Counter dan mesh ketiga di belakang meja Terminal, tinggi 1,5 u, menghadap ke Core. Tanpa collider tambahan (meja sudah punya). Tidak ada script; cukup tambahkan `NexusAmbientMotion` dengan `_spinDegreesPerSecond = 0` dan `_floatAmplitude = 0.03` supaya terlihat bernapas. Kalau field itu tidak bisa diatur tanpa mengubah `NexusAmbientMotion.cs`, lewati gerak napasnya saja.
+   - **Kosmetik warna:** model bertekstur akan terlihat kotor bila seluruh tekstur dikali warna penuh. Di `WandererAppearance.cs` tambahkan properti publik `public float BodyTintStrength { get; set; } = 1f;` dan saat menerapkan `BodyColor` pakai `Color.Lerp(_defaultBody, bodyItem.color, BodyTintStrength)`. Builder mengisi `BodyTintStrength = 0.35f` untuk chibi. Tidak ada perubahan lain di file itu.
+   - **Poligon:** 50.000 segitiga per chibi x 3 = 150.000, masih di bawah budget 300.000 (GDD 7.5). Tidak perlu decimation di revisi ini; catat jumlah segitiga terlihat (Stats) di laporan bila bisa diukur.
+   - `Credits.md`: "Presidential chibis: model 3D dibuat Pemilik dengan Tripo AI; lisensi mengikuti ketentuan akun Tripo Pemilik."
+
+   **Bukti selesai:** `1_title.png` menampilkan chibi di spawn pad dan dua chibi NPC di kios. `9_cosmetics.png` menampilkan chibi dengan nuansa warna Tide yang lembut (bukan biru solid) dan Mahkota tepat di atas kepala. Bila glTFast gagal meng-import setelah dua percobaan: BLOCKED.
+
+2. **[C] Aurora Restorasi tampil sebagai bidang warna solid bertepi tajam** di `7_restored.png` dan `9_cosmetics.png` (pojok kiri atas dan kanan atas). Ini cacat lama dari M4 yang sekarang terlihat; perbaikannya masuk SPK ini karena sejalan dengan pekerjaan langit:
+   - Di `AuroraMaterial()` pada `NexusBuilder.cs`, pasang `_BaseMap` berupa tekstur gradien lembut (alpha 0 di tepi atas, bawah, kiri, kanan; puncak di tengah bawah, bentuk tirai). Boleh dibuat seperti `T_Nexus_NebulaNoise.png`, simpan sebagai `T_Nexus_AuroraVeil.png`.
+   - Turunkan alpha dasar aurora dari 0,35 ke 0,22.
+   - Jangan ubah `NexusRestoration.cs` (logika level).
+   Bukti: di `7_restored.png` aurora terlihat sebagai tirai cahaya bergradasi, tidak ada tepi lurus yang terlihat.
+
+3. **Output builder wajib ikut di-commit.** Saat Mandor menjalankan builder di atas branch ini, `M_Nexus_Obsidian.mat`, `M_Nexus_ObsidianLight.mat`, `M_Nexus_Floor.mat`, material nebula, dan `Nexus.unity` berubah. Contohnya `M_Nexus_Obsidian.mat` di commit-mu belum memiliki tekstur. Urutan yang benar sebelum lapor: jalankan builder, jalankan semua test dan capture, lalu commit semua file yang berubah.
+   Catatan: `NexusBase.asset` dan `NexusDive.asset` juga berubah setiap build. Itu masalah builder milik Mandor, bukan kesalahanmu; boleh ikut di-commit.
+
+Setelah ketiganya selesai: isi Laporan Tukang dengan status REVIEW, sebutkan apa yang terlihat di `1_title`, `7_restored`, dan `9_cosmetics`.

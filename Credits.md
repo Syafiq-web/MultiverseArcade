@@ -30,9 +30,16 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi beb
 | Nama Font | Pembuat | Lisensi | URL Sumber | Digunakan Pada |
 |---|---|---|---|---|
 | Liberation Sans SDF | Red Hat / Unity Technologies | SIL Open Font License (OFL) v1.1 | https://github.com/liberationfonts | Seluruh Teks TextMesh Pro (Header, Card, Dialog, HUD) |
+| Cinzel Bold | Natanael Gama (NDISCOVER) | SIL Open Font License (OFL) v1.1 | https://github.com/NDISCOVER/Cinzel | Judul Nexus (Logo Title, Terminal, Prize Counter, RewardPanel, Preview Portal) |
 
 ---
 
 ## 4. Model 3D & Grafis
+- **Tekstur Bintang & Nebula (`T_Nexus_StarDot.png`, `T_Nexus_NebulaNoise.png`):** Dibuat untuk proyek ini secara prosedural via generator tekstur di `NexusBuilder.cs` (radial falloff 64x64 dan multi-octave Perlin FBM 256x256 dengan radial falloff).
+- **Tekstur Swirl Portal (`T_Nexus_PortalSwirl.png`):** Dibuat untuk proyek ini secara prosedural via generator tekstur di `NexusBuilder.cs` (Perlin noise tileable 256x256 berbasis pemetaan sin/cos pada sumbu V).
+- **Tekstur Tirai Aurora (`T_Nexus_AuroraVeil.png`):** Dibuat untuk proyek ini secara prosedural via generator tekstur di `NexusBuilder.cs` (gradien tirai 256x256 dengan alpha 0 di semua tepi dan modulasi Perlin noise vertikal).
+- **Tekstur Lantai (`Tiles141`):** ambientCG (https://ambientcg.com/view?id=Tiles141), lisensi CC0 1.0 Universal. Digunakan pada lantai platform Nexus.
+- **Tekstur Batu Kasar (`Rock062`):** ambientCG (https://ambientcg.com/view?id=Rock062), lisensi CC0 1.0 Universal. Digunakan pada pilar portal, plinth, kios, dan pedestal Nexus.
+- **Presidential chibis (`PresidentialChibis.glb`):** Model 3D dibuat Pemilik dengan Tripo AI; lisensi mengikuti ketentuan akun Tripo Pemilik. Digunakan untuk avatar Wanderer dan NPC kios Nexus.
 - **Arena, Tembok, & Karakter:** Dibuat secara prosedural menggunakan Unity Primitive Meshes (Cylinder, Cube, Sphere) dengan shader Universal Render Pipeline (URP Lit / Simple Lit) untuk memastikan performa tinggi (< 300 draw calls) dan kompatibilitas tanpa dependensi eksternal berbayar.
 - **Ikon UI & Gradient:** Prosedural Unity Canvas UGUI primitives & procedural sprites.

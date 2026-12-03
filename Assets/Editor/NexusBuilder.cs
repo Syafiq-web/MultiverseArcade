@@ -14,6 +14,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 
 namespace MultiverseArcade.EditorTools
@@ -30,6 +31,10 @@ namespace MultiverseArcade.EditorTools
         private const string MAT_DIR = "Assets/_Project/Nexus/Materials";
         private const string PROFILE_DIR = "Assets/_Project/Nexus/Settings";
         private const string DATA_DIR = "Assets/_Project/Nexus/Data";
+        private const string CHIBI_GLB = "Assets/_Project/Nexus/Art/Chibi/PresidentialChibis.glb";
+        private const string TEX_DIR = "Assets/_Project/Nexus/Art/Textures";
+        private const string ART_MAT_DIR = "Assets/_Project/Nexus/Art/Materials";
+        private const string FONT_DIR = "Assets/_Project/Nexus/Art/Fonts";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -81,10 +86,11 @@ namespace MultiverseArcade.EditorTools
             Transform coreCrystal = BuildPlatform(mats);
             Transform spawnPad = BuildSpawnPad(mats);
             Portal[] portals = BuildPortals(registry, mats);
+            BuildSky();
             var kiosks = new[]
             {
-                BuildKiosk("PrizeCounter", "Prize Counter", KioskType.PrizeCounter, new Vector3(-8f, 0f, -7.5f), mats),
-                BuildKiosk("Terminal", "Terminal", KioskType.Terminal, new Vector3(8f, 0f, -7.5f), mats),
+                BuildKiosk("PrizeCounter", "Prize Counter", KioskType.PrizeCounter, new Vector3(-8f, 0f, -7.5f), mats, 1),
+                BuildKiosk("Terminal", "Terminal", KioskType.Terminal, new Vector3(8f, 0f, -7.5f), mats, 2),
             };
             NexusRestoration restoration = BuildRestoration(coreCrystal, portals, mats);
 
@@ -226,7 +232,7 @@ namespace MultiverseArcade.EditorTools
             var root = new GameObject("Platform").transform;
 
             // Cylinder bawaan memakai CapsuleCollider yang membulat; ganti MeshCollider agar lantai benar-benar datar.
-            var floor = Prim(PrimitiveType.Cylinder, "Floor", root, new Vector3(0f, -0.2f, 0f), new Vector3(26f, 0.2f, 26f), m.Obsidian);
+            var floor = Prim(PrimitiveType.Cylinder, "Floor", root, new Vector3(0f, -0.2f, 0f), new Vector3(26f, 0.2f, 26f), m.Floor);
             UnityEngine.Object.DestroyImmediate(floor.GetComponent<Collider>());
             floor.AddComponent<MeshCollider>();
 
@@ -303,6 +309,8 @@ namespace MultiverseArcade.EditorTools
                 ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 NoCollider(ring);
 
+                BuildPortalParticles(t);
+
                 // Dinding tak terlihat di bukaan portal: pemain tidak bisa berjalan menembus.
                 var block = portalGo.AddComponent<BoxCollider>();
                 block.center = new Vector3(0f, 2f, 0f);
@@ -314,6 +322,7 @@ namespace MultiverseArcade.EditorTools
                 spawn.localRotation = Quaternion.identity;
 
                 BuildPortalPreview(t, info, out var group, out var title, out var details);
+                title.font = EnsureDisplayFont();
 
                 var portal = portalGo.AddComponent<Portal>();
                 portal.Configure(info, surface.GetComponent<Renderer>(),
@@ -322,6 +331,48 @@ namespace MultiverseArcade.EditorTools
                 result.Add(portal);
             }
             return result.ToArray();
+        }
+
+        private static void BuildPortalParticles(Transform portal)
+        {
+            var dotTex = EnsureSoftDotTexture($"{TEX_DIR}/T_Nexus_StarDot.png");
+            var go = new GameObject("SuctionParticles");
+            go.transform.SetParent(portal, false);
+            go.transform.localPosition = new Vector3(0f, 2.05f, 0.04f);
+
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.maxParticles = 25;
+            main.loop = true;
+            main.startLifetime = 1.1f;
+            main.startSpeed = -1.1f; // Negatif: partikel tersedot dari tepi menuju pusat permukaan.
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.10f);
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.playOnAwake = false;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 18f;
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 1.25f;
+            shape.radiusThickness = 0f;
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.2f), new GradientAlphaKey(0f, 1f) }
+            );
+            col.color = new ParticleSystem.MinMaxGradient(grad);
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = ParticleAdditiveMaterial($"{ART_MAT_DIR}/M_Nexus_PortalParticle.mat", dotTex, Color.white);
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
         }
 
         private static void BuildPortalPreview(Transform portal, GameInfo info, out CanvasGroup group,
@@ -349,7 +400,7 @@ namespace MultiverseArcade.EditorTools
             Stretch(details.rectTransform, new Vector2(16f, 12f), new Vector2(-16f, -58f));
         }
 
-        private static NexusKiosk BuildKiosk(string name, string label, KioskType type, Vector3 pos, Mats m)
+        private static NexusKiosk BuildKiosk(string name, string label, KioskType type, Vector3 pos, Mats m, int npcMeshIndex)
         {
             var root = new GameObject(name).transform;
             root.position = pos;
@@ -357,6 +408,19 @@ namespace MultiverseArcade.EditorTools
             Prim(PrimitiveType.Cube, "Counter", root, new Vector3(0f, 0.55f, 0f), new Vector3(1.8f, 1.1f, 0.9f), m.ObsidianLight);
             var top = Prim(PrimitiveType.Cube, "Top", root, new Vector3(0f, 1.12f, 0f), new Vector3(1.9f, 0.04f, 1f), m.GoldGlow);
             NoCollider(top);
+
+            var npcAnchor = new GameObject("NpcAnchor").transform;
+            npcAnchor.SetParent(root, false);
+            npcAnchor.localPosition = new Vector3(0f, 0f, -0.95f);
+            var npc = InstantiateChibiMesh(npcMeshIndex, npcAnchor, 1.5f, out _, out _);
+            if (npc != null)
+            {
+                var motion = npc.AddComponent<NexusAmbientMotion>();
+                var so = new SerializedObject(motion);
+                so.FindProperty("_spinDegreesPerSecond").floatValue = 0f;
+                so.FindProperty("_floatAmplitude").floatValue = 0.03f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             var canvasGo = new GameObject("Label", typeof(RectTransform), typeof(Canvas));
             canvasGo.transform.SetParent(root, false);
@@ -449,9 +513,220 @@ namespace MultiverseArcade.EditorTools
             mat.SetFloat("_Cull", 0f);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.renderQueue = (int)RenderQueue.Transparent;
-            mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.35f));
+            mat.SetTexture("_BaseMap", EnsureAuroraVeilTexture($"{TEX_DIR}/T_Nexus_AuroraVeil.png"));
+            mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.22f));
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static float EdgeFade(float edge0, float edge1, float x)
+        {
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
+        private static Texture2D EnsureAuroraVeilTexture(string path)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                const int size = 256;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                {
+                    float v = y / (float)(size - 1);
+                    // Tirai aurora: alpha 0 di tepi bawah & atas, puncak di tengah bawah (v ~ 0.28).
+                    float fadeV = EdgeFade(0f, 0.20f, v) * EdgeFade(1f, 0.35f, v);
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = x / (float)(size - 1);
+                        float fadeU = EdgeFade(0f, 0.25f, u) * EdgeFade(1f, 0.75f, u);
+                        float curtain = 0.6f + 0.4f * Mathf.PerlinNoise(u * 4.5f + 2.3f, v * 1.4f + 5.7f);
+                        float a = Mathf.Clamp01(fadeU * fadeV * curtain);
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            return EnsureTexture(path, false);
+        }
+
+        private static void BuildSky()
+        {
+            var root = new GameObject("Sky").transform;
+
+            var dotTex = EnsureSoftDotTexture($"{TEX_DIR}/T_Nexus_StarDot.png");
+            var nebulaTex = EnsureNebulaNoiseTexture($"{TEX_DIR}/T_Nexus_NebulaNoise.png");
+
+            // Starfield statis: tidak bergerak, maks 150 partikel di cangkang bola radius 45-70 u.
+            var starGo = new GameObject("Starfield");
+            starGo.transform.SetParent(root, false);
+            var ps = starGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.maxParticles = 150;
+            main.loop = false;
+            main.duration = 1f;
+            main.startLifetime = 100000f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.18f);
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.playOnAwake = true;
+
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(Hex("DCE8FF"), 0f),
+                    new GradientColorKey(Hex("FFFFFF"), 0.8f),
+                    new GradientColorKey(Gold, 1f)
+                },
+                new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0.95f, 1f) }
+            );
+            main.startColor = new ParticleSystem.MinMaxGradient(grad);
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 150) });
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 70f;
+            shape.radiusThickness = (70f - 45f) / 70f;
+
+            // Kedip pelan lewat ukuran saja; positionAmount = 0 agar bintang tetap diam.
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.positionAmount = 0f;
+            noise.sizeAmount = 0.3f;
+            noise.frequency = 0.4f;
+
+            var psRenderer = starGo.GetComponent<ParticleSystemRenderer>();
+            psRenderer.sharedMaterial = ParticleAdditiveMaterial($"{ART_MAT_DIR}/M_Nexus_Star.mat", dotTex, Color.white);
+            psRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            psRenderer.receiveShadows = false;
+
+            // Dua lapis nebula tipis di luar radius 35 u, di belakang aurora Restorasi.
+            CreateNebulaQuad("Nebula_Purple", root, new Vector3(-24f, 28f, 42f), new Vector2(52f, 28f),
+                NebulaMaterial($"{ART_MAT_DIR}/M_Nexus_Nebula_0.mat", Hex("3A2A6A"), 0.20f, nebulaTex));
+            CreateNebulaQuad("Nebula_DeepBlue", root, new Vector3(28f, 30f, 44f), new Vector2(56f, 30f),
+                NebulaMaterial($"{ART_MAT_DIR}/M_Nexus_Nebula_1.mat", Hex("1E2A55"), 0.22f, nebulaTex));
+        }
+
+        private static void CreateNebulaQuad(string name, Transform parent, Vector3 pos, Vector2 size, Material mat)
+        {
+            var q = Prim(PrimitiveType.Quad, name, parent, pos, new Vector3(size.x, size.y, 1f), mat);
+            q.transform.rotation = Quaternion.LookRotation(pos.normalized);
+            NoCollider(q);
+        }
+
+        private static Material NebulaMaterial(string path, Color color, float alpha, Texture2D tex)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.One);
+            mat.SetInt("_ZWrite", 0);
+            mat.SetFloat("_Cull", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, alpha));
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material ParticleAdditiveMaterial(string path, Texture2D tex, Color color)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 2f);
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.One);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", color);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Texture2D EnsureSoftDotTexture(string path)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                const int size = 64;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                float half = (size - 1) * 0.5f;
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = (x - half) / half;
+                        float dy = (y - half) / half;
+                        float d = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                        float a = d * d;
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            return EnsureTexture(path, false);
+        }
+
+        private static Texture2D EnsureNebulaNoiseTexture(string path)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                const int size = 256;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                float half = (size - 1) * 0.5f;
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = x / (float)size;
+                        float v = y / (float)size;
+                        float n = 0.55f * Mathf.PerlinNoise(u * 3.2f + 1.7f, v * 3.2f + 4.1f)
+                                + 0.30f * Mathf.PerlinNoise(u * 6.4f + 8.3f, v * 6.4f + 2.9f)
+                                + 0.15f * Mathf.PerlinNoise(u * 12.8f + 5.1f, v * 12.8f + 9.4f);
+                        float dx = (x - half) / half;
+                        float dy = (y - half) / half;
+                        float falloff = EdgeFade(1f, 0.15f, Mathf.Sqrt(dx * dx + dy * dy));
+                        float a = Mathf.Clamp01(n * falloff);
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            return EnsureTexture(path, false);
         }
 
         private static WandererController BuildWanderer(Transform spawnPad, Mats m, out WandererAppearance appearance)
@@ -467,16 +742,13 @@ namespace MultiverseArcade.EditorTools
             // Visual dipisah dari collider (pivot di kaki) supaya lean tidak memutar collider.
             var visual = new GameObject("Visual").transform;
             visual.SetParent(go.transform, false);
-            var body = Prim(PrimitiveType.Capsule, "Body", visual, new Vector3(0f, 0.8f, 0f), new Vector3(0.75f, 0.8f, 0.75f), m.Wanderer);
-            NoCollider(body);
-            var visor = Prim(PrimitiveType.Cube, "Visor", visual, new Vector3(0f, 1.25f, 0.3f), new Vector3(0.46f, 0.13f, 0.18f), m.GoldGlow);
-            NoCollider(visor);
-            var pack = Prim(PrimitiveType.Cube, "Pack", visual, new Vector3(0f, 0.95f, -0.34f), new Vector3(0.4f, 0.5f, 0.16f), m.ObsidianLight);
-            NoCollider(pack);
+
+            InstantiateChibiMesh(0, visual, 1.6f, out var bodyRenderer, out float topY);
+            float headTopY = topY > 0.01f ? topY + 0.02f : 1.62f;
 
             var head = new GameObject("HeadAnchor").transform;
             head.SetParent(visual, false);
-            head.localPosition = new Vector3(0f, 1.58f, 0f);
+            head.localPosition = new Vector3(0f, headTopY, 0f);
 
             var trailGo = new GameObject("TrailEmitter");
             trailGo.transform.SetParent(visual, false);
@@ -492,8 +764,70 @@ namespace MultiverseArcade.EditorTools
             var wc = go.AddComponent<WandererController>();
             wc.Configure(visual);
             appearance = go.AddComponent<WandererAppearance>();
-            appearance.Configure(body.GetComponent<Renderer>(), head, trail, m.PortalAccent);
+            appearance.Configure(bodyRenderer, head, trail, m.PortalAccent);
+            appearance.BodyTintStrength = 0.35f;
             return wc;
+        }
+
+        private static GameObject InstantiateChibiMesh(int meshIndex, Transform parent, float targetHeight,
+            out MeshRenderer selectedRenderer, out float topY)
+        {
+            selectedRenderer = null;
+            topY = targetHeight;
+
+            var glbPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CHIBI_GLB);
+            if (glbPrefab == null)
+            {
+                Debug.LogError($"[NexusBuilder] GLB tidak ditemukan di {CHIBI_GLB}");
+                return null;
+            }
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(glbPrefab, parent);
+            instance.name = $"Chibi_{meshIndex}";
+            // Model di glb menghadap +X; putar -90 derajat di Y agar wajah menghadap +Z lokal.
+            instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, -90f, 0f));
+            instance.transform.localScale = Vector3.one;
+
+            var renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
+            if (renderers.Length == 0)
+            {
+                Debug.LogError($"[NexusBuilder] Tidak ada MeshRenderer di {CHIBI_GLB}");
+                UnityEngine.Object.DestroyImmediate(instance);
+                return null;
+            }
+
+            int idx = Mathf.Clamp(meshIndex, 0, renderers.Length - 1);
+            selectedRenderer = renderers[idx];
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (i != idx && renderers[i] != null) UnityEngine.Object.DestroyImmediate(renderers[i].gameObject);
+            }
+
+            var mf = selectedRenderer.GetComponent<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null)
+            {
+                Bounds b = TransformMeshBoundsToRoot(mf.sharedMesh.bounds, selectedRenderer.transform, instance.transform);
+                float scale = b.size.y > 0.001f ? targetHeight / b.size.y : 1f;
+                instance.transform.localScale = Vector3.one * scale;
+                instance.transform.localPosition = instance.transform.localRotation * new Vector3(-b.center.x * scale, -b.min.y * scale, -b.center.z * scale);
+                topY = b.max.y * scale + instance.transform.localPosition.y;
+                int tris = mf.sharedMesh.triangles.Length / 3;
+                Debug.Log($"[NexusBuilder] Chibi[{idx}] mesh={mf.sharedMesh.name} tris={tris} scale={scale:F3} topY={topY:F3}");
+            }
+            return instance;
+        }
+
+        private static Bounds TransformMeshBoundsToRoot(Bounds meshBounds, Transform meshTransform, Transform rootTransform)
+        {
+            Matrix4x4 m = rootTransform.worldToLocalMatrix * meshTransform.localToWorldMatrix;
+            Vector3 c = meshBounds.center;
+            Vector3 e = meshBounds.extents;
+            var result = new Bounds(m.MultiplyPoint3x4(c + new Vector3(-e.x, -e.y, -e.z)), Vector3.zero);
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                    for (int z = -1; z <= 1; z += 2)
+                        result.Encapsulate(m.MultiplyPoint3x4(c + new Vector3(e.x * x, e.y * y, e.z * z)));
+            return result;
         }
 
         private static Material TrailMaterial()
@@ -590,7 +924,7 @@ namespace MultiverseArcade.EditorTools
             titleGroup = Group("Title", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0f));
             Stretch((RectTransform)titleGroup.transform, Vector2.zero, Vector2.zero);
             titleGroup.blocksRaycasts = false;
-            var logo = MakeText("Logo", titleGroup.transform, "Multiverse Arcade", 108, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            var logo = MakeText("Logo", titleGroup.transform, "Multiverse Arcade", 108, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, EnsureDisplayFont());
             logo.characterSpacing = 4f;
             Anchor(logo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 150f), new Vector2(1600f, 140f));
             var tag = MakeText("Tagline", titleGroup.transform, "Lima dimensi. Satu Nexus.", 32, Gold, TextAlignmentOptions.Center);
@@ -608,7 +942,7 @@ namespace MultiverseArcade.EditorTools
             rpCard.gameObject.AddComponent<Image>().color = new Color(0.055f, 0.043f, 0.086f, 0.97f);
             var rpAccent = UIRect("Accent", rpCard, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -4f), Vector2.zero);
             rpAccent.gameObject.AddComponent<Image>().color = Gold;
-            var rpTitle = MakeText("Title", rpCard, "", 40, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            var rpTitle = MakeText("Title", rpCard, "", 40, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, EnsureDisplayFont());
             Anchor(rpTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(640f, 56f));
             var rows = new TextMeshProUGUI[5];
             for (int i = 0; i < rows.Length; i++)
@@ -653,7 +987,7 @@ namespace MultiverseArcade.EditorTools
         private static TerminalUI BuildTerminal(Transform root)
         {
             var group = Overlay("Terminal", root, new Vector2(820f, 600f), out var card);
-            var title = MakeText("Title", card, "Terminal", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold);
+            var title = MakeText("Title", card, "Terminal", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold, EnsureDisplayFont());
             Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(48f, -30f), new Vector2(400f, 56f));
 
             var settingsTab = MakeButton("Tab_Settings", card, new Vector2(-150f, 200f), new Vector2(260f, 56f), out _, "Pengaturan", 24);
@@ -693,7 +1027,7 @@ namespace MultiverseArcade.EditorTools
         private static PrizeCounterUI BuildPrizeCounter(Transform root, CosmeticCatalog catalog)
         {
             var group = Overlay("PrizeCounter", root, new Vector2(1060f, 700f), out var card);
-            var title = MakeText("Title", card, "Prize Counter", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold);
+            var title = MakeText("Title", card, "Prize Counter", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold, EnsureDisplayFont());
             Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(48f, -30f), new Vector2(500f, 56f));
             var balance = MakeText("Balance", card, "", 30, Color.white, TextAlignmentOptions.Right);
             Anchor(balance.rectTransform, new Vector2(1f, 1f), new Vector2(-48f, -36f), new Vector2(400f, 50f));
@@ -981,14 +1315,111 @@ namespace MultiverseArcade.EditorTools
         #region Helpers
         private sealed class Mats
         {
-            public readonly Material Obsidian = Lit("M_Nexus_Obsidian", NexusBuilder.Obsidian, 0.55f);
-            public readonly Material ObsidianLight = Lit("M_Nexus_ObsidianLight", NexusBuilder.ObsidianLight, 0.35f);
+            public readonly Material Floor;
+            public readonly Material Obsidian;
+            public readonly Material ObsidianLight;
             public readonly Material GoldGlow = Lit("M_Nexus_GoldGlow", Gold * 0.6f, 0.6f, Gold * 1.2f);
             public readonly Material CoreCrystal = Lit("M_Nexus_CoreCrystal", Gold, 0.9f, Gold * 0.9f);
             public readonly Material Wanderer = Lit("M_Nexus_Wanderer", Hex("D9D2E6"), 0.3f);
             // Warna dan emisi diatur per portal lewat MaterialPropertyBlock; keyword _EMISSION wajib aktif.
             public readonly Material PortalSurface = Lit("M_Nexus_PortalSurface", Color.gray, 0.95f, Color.black);
             public readonly Material PortalAccent = Lit("M_Nexus_PortalAccent", Hex("1A1622"), 0.5f, Color.black);
+
+            public Mats()
+            {
+                var tileAlbedo = EnsureTexture($"{TEX_DIR}/Tiles141_1K-JPG_Color.jpg", false);
+                var tileNormal = EnsureTexture($"{TEX_DIR}/Tiles141_1K-JPG_NormalGL.jpg", true);
+                var rockAlbedo = EnsureTexture($"{TEX_DIR}/Rock062_1K-JPG_Color.jpg", false);
+                var rockNormal = EnsureTexture($"{TEX_DIR}/Rock062_1K-JPG_NormalGL.jpg", true);
+
+                Floor = LitTextured($"{ART_MAT_DIR}/M_Nexus_Floor.mat", new Color(0.21f, 0.18f, 0.33f), 0.52f,
+                    tileAlbedo, tileNormal, 0.8f, new Vector2(6.5f, 6.5f));
+                Obsidian = LitTextured($"{MAT_DIR}/M_Nexus_Obsidian.mat", new Color(0.54f, 0.45f, 0.93f), 0.4f,
+                    rockAlbedo, rockNormal, 0.85f, new Vector2(2f, 2f));
+                ObsidianLight = LitTextured($"{MAT_DIR}/M_Nexus_ObsidianLight.mat", new Color(0.78f, 0.68f, 1.0f), 0.35f,
+                    rockAlbedo, rockNormal, 0.75f, new Vector2(2f, 2f));
+
+                var swirlTex = EnsurePortalSwirlTexture($"{TEX_DIR}/T_Nexus_PortalSwirl.png");
+                PortalSurface.SetTexture("_BaseMap", swirlTex);
+                PortalSurface.SetTexture("_EmissionMap", swirlTex);
+                EditorUtility.SetDirty(PortalSurface);
+            }
+        }
+
+        private static Texture2D EnsurePortalSwirlTexture(string path)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                const int size = 256;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = x / (float)size;
+                        float v = y / (float)size;
+                        // Tileable di sumbu V (sin/cos) agar guliran _BaseMap_ST.w mulus tanpa garis sambungan.
+                        float angle = v * Mathf.PI * 2f;
+                        float nx = Mathf.Cos(angle) * 1.4f + u * 3.5f;
+                        float ny = Mathf.Sin(angle) * 1.4f + u * 3.5f;
+                        float n1 = Mathf.PerlinNoise(nx + 4.2f, ny + 7.1f);
+                        float n2 = Mathf.PerlinNoise(nx * 2.1f + 1.3f, ny * 2.1f + 9.8f);
+                        float val = Mathf.Clamp01(0.25f + 0.75f * (0.65f * n1 + 0.35f * n2));
+                        tex.SetPixel(x, y, new Color(val, val, val, 1f));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            return EnsureTexture(path, false);
+        }
+
+        private static Texture2D EnsureTexture(string path, bool isNormal)
+        {
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (imp != null)
+            {
+                bool dirty = false;
+                var targetType = isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                if (imp.textureType != targetType) { imp.textureType = targetType; dirty = true; }
+                if (imp.maxTextureSize != 1024) { imp.maxTextureSize = 1024; dirty = true; }
+                if (imp.textureCompression != TextureImporterCompression.Compressed)
+                {
+                    imp.textureCompression = TextureImporterCompression.Compressed;
+                    dirty = true;
+                }
+                if (!imp.mipmapEnabled) { imp.mipmapEnabled = true; dirty = true; }
+                if (dirty) imp.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static Material LitTextured(string path, Color baseColor, float smoothness, Texture2D albedo,
+            Texture2D normal, float bumpScale, Vector2 tiling)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", baseColor);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.SetTexture("_BaseMap", albedo);
+            mat.SetTextureScale("_BaseMap", tiling);
+            if (normal != null)
+            {
+                mat.EnableKeyword("_NORMALMAP");
+                mat.SetTexture("_BumpMap", normal);
+                mat.SetTextureScale("_BumpMap", tiling);
+                mat.SetFloat("_BumpScale", bumpScale);
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static Material Lit(string name, Color baseColor, float smoothness, Color? emission = null)
@@ -1072,8 +1503,39 @@ namespace MultiverseArcade.EditorTools
             return g;
         }
 
+        private static TMP_FontAsset EnsureDisplayFont()
+        {
+            string fontAssetPath = $"{FONT_DIR}/Cinzel-Bold SDF.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fontAssetPath);
+            if (existing != null) return existing;
+
+            string ttfPath = $"{FONT_DIR}/Cinzel-Bold.ttf";
+            var font = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            if (font == null) return null;
+
+            var fontAsset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024);
+            string ascii = new string(Enumerable.Range(32, 95).Select(i => (char)i).ToArray());
+            fontAsset.TryAddCharacters(ascii, out _);
+            fontAsset.atlasPopulationMode = AtlasPopulationMode.Static;
+
+            AssetDatabase.CreateAsset(fontAsset, fontAssetPath);
+            if (fontAsset.atlasTextures != null && fontAsset.atlasTextures.Length > 0 && fontAsset.atlasTextures[0] != null)
+            {
+                fontAsset.atlasTextures[0].name = "Cinzel-Bold SDF Atlas";
+                AssetDatabase.AddObjectToAsset(fontAsset.atlasTextures[0], fontAsset);
+            }
+            if (fontAsset.material != null)
+            {
+                fontAsset.material.name = "Cinzel-Bold SDF Material";
+                AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+            }
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
+            return fontAsset;
+        }
+
         private static TextMeshProUGUI MakeText(string name, Transform parent, string text, float size, Color color,
-            TextAlignmentOptions align, FontStyles style = FontStyles.Normal)
+            TextAlignmentOptions align, FontStyles style = FontStyles.Normal, TMP_FontAsset font = null)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -1083,6 +1545,7 @@ namespace MultiverseArcade.EditorTools
             t.color = color;
             t.alignment = align;
             t.fontStyle = style;
+            if (font != null) t.font = font;
             t.enableWordWrapping = true;
             t.raycastTarget = false;
             return t;
