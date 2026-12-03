@@ -1243,6 +1243,15 @@ namespace MultiverseArcade.EditorTools
             var managers = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "_GLOBAL_MANAGERS");
             if (managers == null) throw new InvalidOperationException("_GLOBAL_MANAGERS tidak ditemukan di Bootstrap.");
             if (managers.GetComponent<MetaProgression>() == null) managers.AddComponent<MetaProgression>();
+            var audioMgr = managers.GetComponentInChildren<AudioManager>(true);
+            if (audioMgr != null)
+            {
+                var click = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/sfx_ui_click.wav");
+                var hover = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/sfx_ui_hover.wav");
+                var drone = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AUDIO_DIR}/amb_nexus_drone.wav");
+                audioMgr.SetAudioClips(click, hover, drone);
+                EditorUtility.SetDirty(audioMgr);
+            }
             StyleLoadingOverlay(managers.transform);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

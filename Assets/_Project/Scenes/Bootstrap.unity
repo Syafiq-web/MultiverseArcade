@@ -833,7 +833,7 @@ MonoBehaviour:
   _sfxSource: {fileID: 0}
   _clickClip: {fileID: 8300000, guid: b02fe301ea0741a45979bb3692c25327, type: 3}
   _hoverClip: {fileID: 8300000, guid: 1d880bb0bc195024bbc1303721fee647, type: 3}
-  _defaultMenuMusic: {fileID: 8300000, guid: f6beca40ccc59a0449cdfb0275af90f5, type: 3}
+  _defaultMenuMusic: {fileID: 8300000, guid: 19dbd2b9c7da13f4198f1ce586af7cab, type: 3}
   _masterVolume: 0.8
   _musicVolume: 0.7
   _sfxVolume: 0.9
