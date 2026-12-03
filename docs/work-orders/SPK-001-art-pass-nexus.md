@@ -132,12 +132,24 @@ Diterima tanpa catatan: B (lantai ubin + normal map, batu pilar), C (starfield, 
 
 Wajib diperbaiki:
 
-1. **[A] Wanderer tidak terlihat.** Di `1_title.png` spawn pad kosong. Di `9_cosmetics.png` Mahkota melayang tanpa badan, sementara bayangan dan posisi `HeadAnchor` benar. Laporanmu menyebut `1_title.png` sudah dicek; periksa setiap screenshot sampai ke objek yang diuji, bukan hanya suasananya.
-   Dugaan Mandor, cek berurutan:
-   - `SkinnedMeshRenderer` ter-frustum-cull karena bounds salah setelah skala ulang. Coba `smr.updateWhenOffscreen = true` atau set `smr.localBounds` dari mesh yang sudah diskalakan.
-   - Bone gagal ter-bind ke avatar Generic sehingga vertex kolaps ke satu titik. Uji dengan Animator dinonaktifkan: bila model muncul (T-pose), masalahnya di avatar/controller.
-   - `CalculateHierarchyBounds` memakai `renderer.bounds` dari SkinnedMeshRenderer yang belum di-update di edit mode, sehingga skala salah. Hitung dari `sharedMesh.bounds` x skala transform.
-   Bukti selesai: `1_title.png` menampilkan Wanderer berdiri di spawn pad, dan `9_cosmetics.png` menampilkan badan warna Tide dengan Mahkota tepat di kepala. Bila setelah dua percobaan baru tetap gagal: BLOCKED.
+1. **[A] DIGANTI oleh Pemilik: Wanderer memakai model chibi, bukan Kenney.** Model Kenney di commit `4a9ea86` tidak terlihat di capture (spawn pad kosong di `1_title.png`, Mahkota melayang tanpa badan di `9_cosmetics.png`). Tidak perlu di-debug lagi; Bagian A dikerjakan ulang dengan spesifikasi berikut.
+
+   **Sumber:** `D:\Downloads\presidential-chibis.zip` berisi `source/Presidential chibis.glb` (3 mesh terpisah, tanpa rig, tanpa animasi, masing-masing sekitar 50.000 segitiga, dibuat Pemilik dengan Tripo AI). Folder `textures/` di zip tidak dipakai karena teksturnya sudah tertanam di `.glb`.
+
+   **Izin tambahan untuk revisi ini (pengecualian AGENTS.md bagian 3 dan 7):**
+   - Boleh menambah **satu** package: `com.unity.cloud.gltfast` (glTFast resmi Unity, lisensi Apache-2.0), versi terbaru yang mendukung Unity 2022.3. Perubahan `Packages/manifest.json` dan `packages-lock.json` hanya untuk package ini.
+   - Boleh mengubah `Assets/_Project/Nexus/Scripts/Hub/WandererAppearance.cs`, **hanya** untuk perubahan di poin "Kosmetik warna" di bawah.
+
+   **Langkah:**
+   - Salin `.glb` ke `Assets/_Project/Nexus/Art/Chibi/PresidentialChibis.glb`. Ketiga mesh tetap dalam satu file.
+   - Hapus dari branch ini aset yang tidak lagi dipakai: `characterMedium.fbx`, `idle.fbx`, `run.fbx`, `WandererAnimator.controller` (beserta `.meta`), dan entri Kenney untuk Wanderer di `Credits.md`. File `WandererAnimatorDriver.cs` **tetap disimpan** untuk rig di masa depan, tetapi builder tidak lagi memasangnya, dan tidak ada `Animator` di Wanderer.
+   - Di `BuildWanderer`: instansiasi **mesh pertama** (urutan node di glTF, indeks 0) sebagai model Wanderer di bawah `Visual`. Pakai `MeshRenderer` statis. Skala dari `sharedMesh.bounds` (bukan `renderer.bounds`) sampai tinggi **1,6 u**, kaki di y = 0, wajah menghadap +Z lokal. Bila di capture wajah menghadap kamera saat Wanderer seharusnya membelakangi kamera, putar 180 derajat. Material: tetap material tekstur dari glb (jangan diganti `M_Nexus_Wanderer`). `HeadAnchor` di puncak kepala (`bounds.max.y` setelah skala + 0,02).
+   - **NPC kios:** instansiasi mesh kedua di belakang meja Prize Counter dan mesh ketiga di belakang meja Terminal, tinggi 1,5 u, menghadap ke Core. Tanpa collider tambahan (meja sudah punya). Tidak ada script; cukup tambahkan `NexusAmbientMotion` dengan `_spinDegreesPerSecond = 0` dan `_floatAmplitude = 0.03` supaya terlihat bernapas. Kalau field itu tidak bisa diatur tanpa mengubah `NexusAmbientMotion.cs`, lewati gerak napasnya saja.
+   - **Kosmetik warna:** model bertekstur akan terlihat kotor bila seluruh tekstur dikali warna penuh. Di `WandererAppearance.cs` tambahkan properti publik `public float BodyTintStrength { get; set; } = 1f;` dan saat menerapkan `BodyColor` pakai `Color.Lerp(_defaultBody, bodyItem.color, BodyTintStrength)`. Builder mengisi `BodyTintStrength = 0.35f` untuk chibi. Tidak ada perubahan lain di file itu.
+   - **Poligon:** 50.000 segitiga per chibi x 3 = 150.000, masih di bawah budget 300.000 (GDD 7.5). Tidak perlu decimation di revisi ini; catat jumlah segitiga terlihat (Stats) di laporan bila bisa diukur.
+   - `Credits.md`: "Presidential chibis: model 3D dibuat Pemilik dengan Tripo AI; lisensi mengikuti ketentuan akun Tripo Pemilik."
+
+   **Bukti selesai:** `1_title.png` menampilkan chibi di spawn pad dan dua chibi NPC di kios. `9_cosmetics.png` menampilkan chibi dengan nuansa warna Tide yang lembut (bukan biru solid) dan Mahkota tepat di atas kepala. Bila glTFast gagal meng-import setelah dua percobaan: BLOCKED.
 
 2. **[C] Aurora Restorasi tampil sebagai bidang warna solid bertepi tajam** di `7_restored.png` dan `9_cosmetics.png` (pojok kiri atas dan kanan atas). Ini cacat lama dari M4 yang sekarang terlihat; perbaikannya masuk SPK ini karena sejalan dengan pekerjaan langit:
    - Di `AuroraMaterial()` pada `NexusBuilder.cs`, pasang `_BaseMap` berupa tekstur gradien lembut (alpha 0 di tepi atas, bawah, kiri, kanan; puncak di tengah bawah, bentuk tirai). Boleh dibuat seperti `T_Nexus_NebulaNoise.png`, simpan sebagai `T_Nexus_AuroraVeil.png`.
