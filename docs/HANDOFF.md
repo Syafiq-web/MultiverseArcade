@@ -18,13 +18,13 @@ Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama be
 | M2 | Scene Nexus greybox, Wanderer, kamera, 5 portal, Quick Jump, navigasi | Selesai, di `main` |
 | M3 | Portal Dive, terowongan dimensi, Return Sequence, panel hadiah, stress test 20x | Selesai, di `main` |
 | M4 | Prize Counter, 8 kosmetik + Nexus Warden, Restorasi level 0-4, Terminal | Selesai, di `main` |
-| M5 | Art pass visual (SPK-001, selesai), audio (belum ada SPK), preview video portal | **Berjalan** |
+| M5 | Art pass visual (SPK-001, selesai), audio (SPK-002, selesai), preview video portal | **Berjalan** |
 
 Arena Clash (game Syafiq) sudah melapor `GameResult` ke hub. Game Jaya, Prima, Brili, Risa: belum dimulai, portalnya tampil Sealed.
 
 ## 3. Pekerjaan yang Sedang Berjalan
 
-**SPK-002 Audio Nexus: OPEN** (`docs/work-orders/SPK-002-audio-nexus.md`, branch `agy/SPK-002`). Mandor sudah menyiapkan `NexusSfx` (11 cue, pemicu terpasang) dan musik per game lewat `GameInfo.musicStem`; Tukang menyediakan klip, drone, audio spasial portal, wiring, dan test wiring.
+Tidak ada SPK yang terbuka. **SPK-002 Audio Nexus: DONE** (2026-12-03): 11 SFX + drone + dengung portal Sealed, semuanya prosedural (skrip di `Assets/_Project/Nexus/Audio/Source~/`), musik portal spasial mengikuti slider Settings, 3 test wiring. Tersisa cek telinga oleh Pemilik.
 
 SPK-001 (art pass visual Nexus) berstatus DONE: lantai dan batu bertekstur CC0, starfield dan nebula, portal berpusar dengan partikel, font Cinzel, Wanderer dan dua NPC kios memakai model chibi Tripo (package `com.unity.cloud.gltfast` 6.10.1). Wanderer statis tanpa rig; geraknya dari efek prosedural `WandererController`.
 
@@ -36,7 +36,7 @@ SPK-001 (art pass visual Nexus) berstatus DONE: lantai dan batu bertekstur CC0, 
 
 1. ~~Builder tidak deterministik~~ **Selesai 2026-12-03:** profile memakai ulang komponen, material aditif memakai `_Blend = 2`. Antar build kini hanya `Nexus.unity` yang berubah (wajar, scene dibuat ulang).
 2. **[Mandor] Pembersihan menu lama (GDD v3.0 bagian 10.2).** Scene `MainMenu`, `GameSelection`, `Loading`, script `MainMenuUI`, `GameSelectionUI`, `GameCardView`, dan bagian menu di `MultiverseHubBuilder` sudah tidak dipakai alur. Hapus dalam satu commit terpisah, lalu jalankan semua test.
-3. **SPK-002 Audio Nexus:** sedang dikerjakan Antigravity (lihat bagian 3).
+3. ~~SPK-002 Audio Nexus~~ **Selesai 2026-12-03**, menunggu cek telinga Pemilik.
 4. **[Pemilik memutuskan] Konsolidasi game Syafiq.** Ada dua sistem paralel di `Assets/Games/Syafiq/`: Arena Clash (`Scripts/`, sesuai GDD v2.0, terhubung ke hub) dan BrawlBase (`BrawlBase/`, tidak terhubung ke hub, memakai nama karakter Brawl Stars). Rekomendasi Mandor: Arena Clash sebagai fondasi, porting fitur terbaik BrawlBase, ganti nama karakter ke hero GDD.
 5. **[Antigravity] Template game anggota:** scene contoh + `GameEntry` yang mengimplementasikan `IArcadeGame` + contoh `RaiseGameResult`, supaya Jaya, Prima, Brili, Risa bisa mulai.
 6. **Preview video portal** (`GameInfo.previewClip`), satu VideoPlayer aktif untuk portal terdekat (GDD 7.3).

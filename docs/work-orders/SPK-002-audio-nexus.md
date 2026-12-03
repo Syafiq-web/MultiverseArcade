@@ -1,6 +1,6 @@
 # SPK-002: Audio Nexus
 
-**Status:** OPEN
+**Status:** DONE
 **Dibuat oleh:** Mandor (Claude Code) · **Dikerjakan oleh:** Tukang (Antigravity)
 **Branch:** `agy/SPK-002` · **Tanggal:** 2026-12-03
 
@@ -143,4 +143,12 @@ File `NexusAudioWiringTests.cs`, membuka scene lewat `EditorSceneManager.OpenSce
 
 ## Catatan Review Mandor
 
-<diisi Mandor>
+**Review 1 (2026-12-03): DITERIMA, di-merge ke `main`**
+
+Diverifikasi Mandor di branch review:
+- Build dua kali berturut-turut: hanya `Nexus.unity` yang berubah (deterministik), tanpa `error CS` dan tanpa `LogError` dari `BuildSfx`.
+- EditMode 43/43 (termasuk 3 test wiring audio baru), PlayMode 2/2, `NexusVisualCapture` lulus.
+- Analisis numerik 13 klip: puncak tepat -3 dBFS, jeda awal maksimal 4 ms, DC offset 0, sambungan loop drone dan dengung Sealed kontinu (lompatan di sambungan setara langkah sampel biasa).
+- Zona file, catatan review rencana (generator ber-seed, reimport hanya bila berubah, scene test Additive, Play tanpa restart), dan pesan commit dipatuhi.
+
+Sisa: cek telinga oleh Pemilik di Unity Editor (lihat bagian 6). Bila ada klip yang terasa tidak pas, dibuat SPK revisi kecil terpisah.
