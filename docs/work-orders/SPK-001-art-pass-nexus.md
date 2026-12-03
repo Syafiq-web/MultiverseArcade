@@ -98,27 +98,28 @@ File di luar tabel ini tidak boleh diubah. Kalau ternyata perlu, berhenti dan tu
 
 ## Laporan Tukang
 
-**Status akhir:** BLOCKED
+**Status akhir:** REVIEW
 
-**Yang dikerjakan (Revisi 1):**
-- `af731b7` `fix(nexus): fix wanderer skinned mesh bounds and avatar binding` — Percobaan 1 pada `[A] Wanderer`: menambahkan `skinned.updateWhenOffscreen = true`, menghitung bounds dari `sharedMesh.bounds` di `CalculateHierarchyBounds`, dan mengikat `anim.avatar = avatar` secara eksplisit (rig Generic).
-- `9710e24` `fix(nexus): add soft curtain veil texture to restoration aurora` — Perbaikan `[C] Aurora`: membuat `T_Nexus_AuroraVeil.png` (gradien tirai, alpha 0 di semua tepi) dan menurunkan alpha dasar `AuroraMaterial` ke `0.22f`, serta memperbaiki `EdgeFade` agar `T_Nexus_NebulaNoise.png` benar-benar alpha 0 di tepi.
-- `build(nexus): commit updated builder outputs and humanoid wanderer test` — Percobaan 2 pada `[A] Wanderer`: mengganti rig `characterMedium.fbx`, `idle.fbx`, `run.fbx` ke `Humanoid` (`ModelImporterAnimationType.Human`) dan meregenerasi `WandererAnimator.controller`, serta meng-commit seluruh output builder (`M_Nexus_*.mat`, `T_Nexus_AuroraVeil.png`, `T_Nexus_NebulaNoise.png`, `NexusBase.asset`, `NexusDive.asset`, `Nexus.unity`).
+**Yang dikerjakan:**
+- **A (Revisi Chibi):** Menambahkan package `com.unity.cloud.gltfast` (`6.10.1`) di `Packages/manifest.json`, mengekstrak `PresidentialChibis.glb` ke `Assets/_Project/Nexus/Art/Chibi/PresidentialChibis.glb`, menghapus aset Kenney (`characterMedium.fbx`, `idle.fbx`, `run.fbx`, `WandererAnimator.controller`), memperbarui `WandererAppearance.cs` (`BodyTintStrength`, `Color.Lerp`, dan dukungan `baseColorFactor` untuk shader glTFast), memperbarui `NexusBuilder.cs` (`BuildWanderer` memakai mesh indeks 0 tinggi 1.6 u menghadap `+Z` lokal, `BodyTintStrength = 0.35f`, `HeadAnchor` di `topY + 0.02`; `BuildKiosk` memakai mesh indeks 1 & 2 tinggi 1.5 u menghadap Core + `NexusAmbientMotion`), serta memperbarui `Credits.md`.
+- **B:** Tekstur CC0 `Tiles141` & `Rock062` (1K, Normal Quality, mipmaps) pada `M_Nexus_Floor.mat`, `M_Nexus_Obsidian.mat`, dan `M_Nexus_ObsidianLight.mat` yang dikontrol penuh dari `NexusBuilder.cs`.
+- **C (termasuk Revisi Aurora):** `BuildSky()` di `NexusBuilder.cs` (starfield statis maks 150 partikel di radius 45–70 u + 2 quad nebula additive `#3A2A6A` & `#1E2A55` dengan `T_Nexus_StarDot.png` & `T_Nexus_NebulaNoise.png`), serta `T_Nexus_AuroraVeil.png` (gradien tirai, alpha 0 di semua tepi) + alpha dasar `0.22f` di `AuroraMaterial()`.
+- **D:** `T_Nexus_PortalSwirl.png` pada `M_Nexus_PortalSurface.mat`, scroll `_BaseMap_ST` di `Portal.ApplyColor()` dalam `MaterialPropertyBlock` yang sama, dan `ParticleSystem` hisap per portal (`maxParticles = 25`, `Shape = Circle`, `startSpeed = -1.1`, `Local`).
+- **E:** `Cinzel-Bold.ttf` + `Cinzel-Bold SDF.asset` (SDFAA 1024, ASCII 32–126, Static) di `NexusBuilder.cs` untuk logo Title, judul `Terminal`, `Prize Counter`, `RewardPanel`, dan preview portal.
 
 **Hasil test:** EditMode `40/40 Passed`, PlayMode `2/2 Passed` (1 `[Explicit]` skipped), `NexusVisualCapture` `1/1 Passed` (`ExitCode: 0`). `NexusBuilder.BuildFromCommandLine` selesai tanpa `error CS`. `runInBackground` sudah dikembalikan ke `0` tanpa BOM (`ProjectSettings` bersih).
 
 **Screenshot yang dicek:**
-- `1_title.png`: Sudut ungu tajam dari quad nebula di pojok kiri/kanan bawah sudah hilang total. Logo Cinzel, lantai ubin obsidian, pilar batu kasar, portal swirl oranye, dan starfield terlihat bersih. Namun model Wanderer di atas spawn pad tampak seperti kapsul/kepala bulat putih besar tanpa lengan/kaki yang terpisah.
-- `7_restored.png`: Bidang warna solid bertepi tajam dari aurora Restorasi sudah hilang total; langit malam terlihat bersih dengan portal swirl, jembatan cahaya emas, puing mengorbit, serta title & prompt yang rapi. Model Wanderer masih tampak sebagai kapsul/kepala bulat besar.
-- `9_cosmetics.png`: Model Wanderer berwarna Tide dengan Mahkota emas tepat di puncak kepala, namun bentuk badannya masih tampak sebagai kapsul/kepala bulat besar tanpa siluet tangan/kaki humanoid.
+- `1_title.png`: Chibi Wanderer berdiri di atas SpawnPad menghadap Core (`+Z`), dua chibi NPC berdiri di belakang meja Prize Counter dan Terminal menghadap Core, logo Cinzel Bold "MULTIVERSE ARCADE", lantai ubin obsidian + normal map, pilar batu kasar, portal swirl oranye, dan starfield di langit gelap.
+- `7_restored.png`: Chibi Wanderer berdiri di depan portal Arena Clash 3D yang Resonating dengan preview panel Cinzel, jembatan cahaya emas, puing mengorbit, dan langit bersih tanpa tepi aurora yang tajam.
+- `9_cosmetics.png`: Chibi Wanderer memiliki nuansa warna Tide yang lembut (`BodyTintStrength = 0.35f`) dan Mahkota emas tepat di atas kepala.
 
-**Jumlah partikel aktif terukur:** Maksimum teoritis 275 (150 bintang statis + 5 portal x 25 partikel hisap), di bawah batas 300 (GDD 7.5).
+**Jumlah segitiga & partikel aktif:**
+- Chibi: `50.000` segitiga per mesh (`Chibi[0..2]`), total `150.000` segitiga (di bawah budget `300.000`).
+- Partikel aktif maksimum teoritis: `275` (`150` bintang statis + `5 x 25` partikel hisap portal), di bawah batas `300` (GDD 7.5).
 
 **Kendala / pertanyaan untuk Mandor:**
-- **[A] Wanderer masih gagal ter-bind dengan benar setelah dua percobaan (sesuai aturan SPK, berhenti di `BLOCKED`):**
-  1. *Percobaan 1 (`Generic` + `updateWhenOffscreen = true` + `anim.avatar = avatar`):* Di `1_title.png`, `7_restored.png`, dan `9_cosmetics.png`, mesh Wanderer sama sekali tidak terlihat (hanya bayangan dan Mahkota yang melayang).
-  2. *Percobaan 2 (`Humanoid` + `CopyFromOther`):* Log build mencatat `File 'idle' has an invalid copied Avatar Rig Configuration: No human bone found. Ensure both rig type match` (sama untuk `run.fbx`). Di `1_title.png`, `7_restored.png`, dan `9_cosmetics.png`, model akhirnya muncul dengan warna Tide dan Mahkota di kepala, tetapi tulang tidak ter-bind sehingga mesh kolaps menjadi bentuk bulat besar seperti kepala/kapsul tanpa lengan dan kaki.
-  Mohon arahan Mandor apakah `idle.fbx` / `run.fbx` memang tidak cocok rig-nya dengan `characterMedium.fbx`, atau apakah kita perlu menonaktifkan `Animator` / memakai aset animasi lain / mengecek struktur bone FBX.
+- Tidak ada. Siap direview.
 
 ---
 
