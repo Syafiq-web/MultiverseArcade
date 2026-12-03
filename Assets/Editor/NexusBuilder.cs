@@ -695,14 +695,15 @@ namespace MultiverseArcade.EditorTools
             var visual = new GameObject("Visual").transform;
             visual.SetParent(go.transform, false);
 
-            EnsureWandererAssets(out var modelAsset, out var animController);
+            EnsureWandererAssets(out var modelAsset, out var animController, out var avatar);
             var model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, visual);
             model.name = "CharacterModel";
             model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             model.transform.localScale = Vector3.one;
 
             var renderers = model.GetComponentsInChildren<Renderer>();
-            Renderer bodyRenderer = model.GetComponentInChildren<SkinnedMeshRenderer>() ?? (Renderer)renderers.FirstOrDefault();
+            var smr = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            Renderer bodyRenderer = smr != null ? (Renderer)smr : renderers.FirstOrDefault();
             Bounds bounds = CalculateHierarchyBounds(renderers);
             float scale = bounds.size.y > 0.001f ? 1.7f / bounds.size.y : 1f;
             model.transform.localScale = Vector3.one * scale;
@@ -711,15 +712,22 @@ namespace MultiverseArcade.EditorTools
             foreach (var r in renderers)
             {
                 r.sharedMaterial = m.Wanderer;
+                if (r is SkinnedMeshRenderer skinned)
+                {
+                    // Pastikan SkinnedMeshRenderer tidak ter-frustum-cull akibat localBounds setelah skala ulang.
+                    skinned.updateWhenOffscreen = true;
+                }
             }
 
             var anim = model.GetComponent<Animator>();
             if (anim == null) anim = model.AddComponent<Animator>();
+            if (avatar != null) anim.avatar = avatar;
             anim.runtimeAnimatorController = animController;
             anim.applyRootMotion = false;
 
             Bounds scaledBounds = CalculateHierarchyBounds(renderers);
             float headTopY = scaledBounds.size.y > 0.001f ? scaledBounds.max.y + 0.02f : 1.72f;
+            Debug.Log($"[NexusBuilder] Wanderer scale={scale:F3} headTopY={headTopY:F3} avatar={(anim.avatar != null && anim.avatar.isValid)}");
 
             var head = new GameObject("HeadAnchor").transform;
             head.SetParent(visual, false);
@@ -751,20 +759,28 @@ namespace MultiverseArcade.EditorTools
             foreach (var r in renderers)
             {
                 if (r == null) continue;
+                Bounds b = r.bounds;
+                if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null)
+                {
+                    Bounds mb = smr.sharedMesh.bounds;
+                    Vector3 center = smr.transform.TransformPoint(mb.center);
+                    Vector3 ext = Vector3.Scale(mb.extents, smr.transform.lossyScale);
+                    b = new Bounds(center, ext * 2f);
+                }
                 if (!hasBounds)
                 {
-                    combined = r.bounds;
+                    combined = b;
                     hasBounds = true;
                 }
                 else
                 {
-                    combined.Encapsulate(r.bounds);
+                    combined.Encapsulate(b);
                 }
             }
             return combined;
         }
 
-        private static void EnsureWandererAssets(out GameObject modelAsset, out RuntimeAnimatorController controller)
+        private static void EnsureWandererAssets(out GameObject modelAsset, out RuntimeAnimatorController controller, out Avatar avatar)
         {
             string charPath = $"{WANDERER_DIR}/characterMedium.fbx";
             string idlePath = $"{WANDERER_DIR}/idle.fbx";
@@ -781,7 +797,7 @@ namespace MultiverseArcade.EditorTools
             }
 
             modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(charPath);
-            var avatar = AssetDatabase.LoadAllAssetsAtPath(charPath).OfType<Avatar>().FirstOrDefault();
+            avatar = AssetDatabase.LoadAllAssetsAtPath(charPath).OfType<Avatar>().FirstOrDefault();
 
             var idleClip = EnsureLoopingClip(idlePath, avatar);
             var runClip = EnsureLoopingClip(runPath, avatar);
