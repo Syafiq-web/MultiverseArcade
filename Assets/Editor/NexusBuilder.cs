@@ -359,6 +359,7 @@ namespace MultiverseArcade.EditorTools
                 NoCollider(ring);
 
                 BuildPortalParticles(t);
+                BuildPortalAudio(t);
 
                 // Dinding tak terlihat di bukaan portal: pemain tidak bisa berjalan menembus.
                 var block = portalGo.AddComponent<BoxCollider>();
@@ -422,6 +423,26 @@ namespace MultiverseArcade.EditorTools
             r.sharedMaterial = ParticleAdditiveMaterial($"{ART_MAT_DIR}/M_Nexus_PortalParticle.mat", dotTex, Color.white);
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
+        }
+
+        private static void BuildPortalAudio(Transform portal)
+        {
+            var go = new GameObject("PortalAudio");
+            go.transform.SetParent(portal, false);
+            go.transform.localPosition = new Vector3(0f, 2.05f, 0f);
+
+            var src = go.AddComponent<AudioSource>();
+            src.loop = true;
+            src.playOnAwake = false;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.minDistance = 2f;
+            src.maxDistance = 10f;
+            src.dopplerLevel = 0f;
+            src.clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AUDIO_DIR}/amb_portal_sealed.wav");
+
+            var scaled = go.AddComponent<SettingsScaledAudio>();
+            scaled.Configure(src, 0.25f, SettingsScaledAudio.Channel.Music);
         }
 
         private static void BuildPortalPreview(Transform portal, GameInfo info, out CanvasGroup group,

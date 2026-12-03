@@ -35,6 +35,9 @@ namespace MultiverseArcade.Nexus.Hub
 
         private MaterialPropertyBlock _mpb;
         private ParticleSystem _particles;
+        private AudioSource _audio;
+        private SettingsScaledAudio _scaledAudio;
+        private AudioClip _sealedClip;
         private float _previewAlpha;
         private float _pulse;
         private float _flash; // 1 -> 0: kilatan aksen saat Sigil baru menyala
@@ -68,7 +71,13 @@ namespace MultiverseArcade.Nexus.Hub
             _details = details;
         }
 
-        private void Awake() => _particles = GetComponentInChildren<ParticleSystem>();
+        private void Awake()
+        {
+            _particles = GetComponentInChildren<ParticleSystem>();
+            _audio = GetComponentInChildren<AudioSource>();
+            _scaledAudio = GetComponentInChildren<SettingsScaledAudio>();
+            if (_audio != null) _sealedClip = _audio.clip;
+        }
 
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
@@ -93,8 +102,46 @@ namespace MultiverseArcade.Nexus.Hub
                     _particles.Play(true);
                 }
             }
+            RefreshAudio();
             ApplyColor(1f);
             WriteLabels(save);
+        }
+
+        private void RefreshAudio()
+        {
+            if (_audio == null) return;
+
+            AudioClip targetClip = null;
+            float targetVol = 0f;
+            float targetMaxDist = 10f;
+
+            if (State == PortalState.Sealed)
+            {
+                targetClip = _sealedClip;
+                targetVol = 0.25f;
+                targetMaxDist = 5f;
+            }
+            else if (_info != null && _info.musicStem != null)
+            {
+                targetClip = _info.musicStem;
+                targetVol = 0.8f;
+                targetMaxDist = 10f;
+            }
+
+            _audio.maxDistance = targetMaxDist;
+            if (_scaledAudio != null) _scaledAudio.SetBaseVolume(targetVol);
+            else _audio.volume = targetVol;
+
+            if (targetClip == null)
+            {
+                _audio.Stop();
+                _audio.clip = null;
+            }
+            else if (_audio.clip != targetClip || !_audio.isPlaying)
+            {
+                _audio.clip = targetClip;
+                _audio.Play();
+            }
         }
 
         /// <summary>Dipanggil Wanderer tiap frame: jarak ke pemain untuk fade panel preview.</summary>
