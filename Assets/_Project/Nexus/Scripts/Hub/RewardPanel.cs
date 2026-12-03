@@ -152,13 +152,12 @@ namespace MultiverseArcade.Nexus.Hub
             Vector3 from = _total.rectTransform.position;
             Vector3 to = target.position;
             bool firstArrived = false;
-            var shards = new List<RectTransform>();
+            int arrived = 0;
 
             for (int i = 0; i < count; i++)
             {
                 var rt = CreateShard(canvas);
                 rt.position = from;
-                shards.Add(rt);
                 // Lengkung Bezier dengan titik kontrol acak: tiap partikel menempuh jalur sendiri.
                 Vector3 control = Vector3.Lerp(from, to, 0.35f) + (Vector3)(Random.insideUnitCircle * 220f) + Vector3.up * 120f;
                 float delay = i * 0.04f;
@@ -170,11 +169,13 @@ namespace MultiverseArcade.Nexus.Hub
                         _hud.SetShards(r.shardsAfter, r.shardsBefore);
                     }
                     _hud.Punch();
+                    arrived++;
                 }));
             }
 
-            yield return Wait(count * 0.04f + 0.6f);
-            foreach (var rt in shards) if (rt != null) Destroy(rt.gameObject);
+            // Tunggu berdasarkan kedatangan, bukan timer: dua Wait berurutan di FlyOne bisa melampaui
+            // timer tunggal saat frame tersendat, sehingga partikel dihancurkan di tengah terbang.
+            while (arrived < count) yield return null;
         }
 
         private IEnumerator FlyOne(RectTransform rt, Vector3 a, Vector3 c, Vector3 b, float delay, System.Action onArrive)
@@ -182,6 +183,7 @@ namespace MultiverseArcade.Nexus.Hub
             yield return Wait(delay);
             yield return Animate(0.55f, k =>
             {
+                if (rt == null) return;
                 float t = Ease.InQuad(k);
                 Vector3 p = (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
                 rt.position = p;
@@ -190,7 +192,7 @@ namespace MultiverseArcade.Nexus.Hub
                 rt.localRotation = Quaternion.Euler(0f, 0f, 45f + k * 180f);
             });
             onArrive?.Invoke();
-            if (rt != null) rt.gameObject.SetActive(false);
+            if (rt != null) Destroy(rt.gameObject); // tiap partikel membersihkan dirinya sendiri
         }
 
         private static RectTransform CreateShard(Transform parent)
