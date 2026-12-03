@@ -133,18 +133,6 @@ namespace MultiverseArcade.Core
                 CurrentGameId = string.Empty;
                 if (AudioManager.Instance != null) AudioManager.Instance.PlayDefaultMenuMusic();
             }
-            else if (sceneName == SceneNames.MainMenu)
-            {
-                SetState(AppState.MainMenu);
-                CurrentGameId = string.Empty;
-                if (AudioManager.Instance != null) AudioManager.Instance.PlayDefaultMenuMusic();
-            }
-            else if (sceneName == SceneNames.GameSelection)
-            {
-                SetState(AppState.GameSelection);
-                CurrentGameId = string.Empty;
-                if (AudioManager.Instance != null) AudioManager.Instance.PlayDefaultMenuMusic();
-            }
             else
             {
                 // Merupakan Gameplay Scene

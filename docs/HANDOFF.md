@@ -35,6 +35,34 @@ SPK-001 (art pass visual Nexus) berstatus DONE: lantai dan batu bertekstur CC0, 
 ## 4. Backlog Berprioritas
 
 1. ~~Builder tidak deterministik~~ **Selesai 2026-12-03:** profile memakai ulang komponen, material aditif memakai `_Blend = 2`. Antar build kini hanya `Nexus.unity` yang berubah (wajar, scene dibuat ulang).
+2. ~~Pembersihan menu lama~~ **Selesai 2026-12-03:** scene `MainMenu`/`GameSelection`/`Loading`, 5 script UI menu, dan builder lama (`MultiverseHubBuilder`, `MultiverseArcadeBuilder`, `MultiverseArcadeSetup`) dihapus. `NexusBuilder` adalah satu-satunya builder hub; GameRegistry, GameInfo, dan Bootstrap adalah aset di git.
+3. Audio M5 (SPK-002) juga sudah di-merge. Sisa M5: preview video portal.
+
+## 2. Status Milestone (GDD v3.0 bagian 9)
+
+| M | Isi | Status |
+|---|---|---|
+| M1 | GameResult, SaveData v2 + migrasi, RewardService, ResonanceService, MetaLedger | Selesai, di `main` |
+| M2 | Scene Nexus greybox, Wanderer, kamera, 5 portal, Quick Jump, navigasi | Selesai, di `main` |
+| M3 | Portal Dive, terowongan dimensi, Return Sequence, panel hadiah, stress test 20x | Selesai, di `main` |
+| M4 | Prize Counter, 8 kosmetik + Nexus Warden, Restorasi level 0-4, Terminal | Selesai, di `main` |
+| M5 | Art pass visual (SPK-001, selesai), audio (SPK-002, selesai), preview video portal | **Berjalan** |
+
+Arena Clash (game Syafiq) sudah melapor `GameResult` ke hub. Game Jaya, Prima, Brili, Risa: belum dimulai, portalnya tampil Sealed.
+
+## 3. Pekerjaan yang Sedang Berjalan
+
+Tidak ada SPK yang terbuka. **SPK-002 Audio Nexus: DONE** (2026-12-03): 11 SFX + drone + dengung portal Sealed, semuanya prosedural (skrip di `Assets/_Project/Nexus/Audio/Source~/`), musik portal spasial mengikuti slider Settings, 3 test wiring. Cek telinga Pemilik lolos.
+
+SPK-001 (art pass visual Nexus) berstatus DONE: lantai dan batu bertekstur CC0, starfield dan nebula, portal berpusar dengan partikel, font Cinzel, Wanderer dan dua NPC kios memakai model chibi Tripo (package `com.unity.cloud.gltfast` 6.10.1). Wanderer statis tanpa rig; geraknya dari efek prosedural `WandererController`.
+
+### Catatan untuk Pemilik
+
+- Model chibi menggambarkan tokoh nyata. Risiko kemiripan tokoh politik dan lisensi akun Tripo sudah disampaikan; keputusan memakai model ini diambil Pemilik pada 2026-12-03.
+
+## 4. Backlog Berprioritas
+
+1. ~~Builder tidak deterministik~~ **Selesai 2026-12-03:** profile memakai ulang komponen, material aditif memakai `_Blend = 2`. Antar build kini hanya `Nexus.unity` yang berubah (wajar, scene dibuat ulang).
 2. **[Mandor] Pembersihan menu lama (GDD v3.0 bagian 10.2).** Scene `MainMenu`, `GameSelection`, `Loading`, script `MainMenuUI`, `GameSelectionUI`, `GameCardView`, dan bagian menu di `MultiverseHubBuilder` sudah tidak dipakai alur. Hapus dalam satu commit terpisah, lalu jalankan semua test.
 3. ~~SPK-002 Audio Nexus~~ **Selesai 2026-12-03**, cek telinga Pemilik lolos.
 4. **[Pemilik memutuskan] Konsolidasi game Syafiq.** Ada dua sistem paralel di `Assets/Games/Syafiq/`: Arena Clash (`Scripts/`, sesuai GDD v2.0, terhubung ke hub) dan BrawlBase (`BrawlBase/`, tidak terhubung ke hub, memakai nama karakter Brawl Stars). Rekomendasi Mandor: Arena Clash sebagai fondasi, porting fitur terbaik BrawlBase, ganti nama karakter ke hero GDD.

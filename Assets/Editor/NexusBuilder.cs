@@ -74,7 +74,7 @@ namespace MultiverseArcade.EditorTools
         public static void BuildInternal()
         {
             var registry = AssetDatabase.LoadAssetAtPath<GameRegistry>(REGISTRY_PATH);
-            if (registry == null) throw new InvalidOperationException($"GameRegistry tidak ditemukan di {REGISTRY_PATH}. Jalankan Multiverse/Build Hub dulu.");
+            if (registry == null) throw new InvalidOperationException($"GameRegistry tidak ditemukan di {REGISTRY_PATH}. GameRegistry dan GameInfo adalah aset yang tersimpan di git; pulihkan dari git, jangan dibuat ulang.");
 
             EnsureGameInfoDefaults(registry);
             EnsureNexusAudioImports();

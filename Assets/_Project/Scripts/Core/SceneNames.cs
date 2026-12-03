@@ -7,9 +7,6 @@ namespace MultiverseArcade.Core
     {
         public const string Bootstrap = "Bootstrap";
         public const string Nexus = "Nexus";
-        public const string MainMenu = "MainMenu";
-        public const string GameSelection = "GameSelection";
-        public const string Loading = "Loading";
 
         // Gameplay scenes
         public const string GameSyafiq = "Game_Syafiq";

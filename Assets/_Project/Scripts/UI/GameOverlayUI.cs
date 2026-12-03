@@ -226,7 +226,7 @@ namespace MultiverseArcade.UI
                 }
                 else
                 {
-                    UnityEngine.SceneManagement.SceneManager.LoadScene("GameSelection");
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Nexus);
                 }
             }
         }
@@ -255,7 +255,7 @@ namespace MultiverseArcade.UI
                 }
                 else
                 {
-                    UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Nexus);
                 }
             }
         }

@@ -12,15 +12,6 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Nexus.unity
     guid: cadaa6634683aed4b9912d9136edf5b0
   - enabled: 1
-    path: Assets/_Project/Scenes/MainMenu.unity
-    guid: ba71411a56f636f49ba7f75695028e31
-  - enabled: 1
-    path: Assets/_Project/Scenes/GameSelection.unity
-    guid: be205b4df328ba54abb082b51e44a5a8
-  - enabled: 1
-    path: Assets/_Project/Scenes/Loading.unity
-    guid: 7a03bcb37f63c794c85fd64790f6253d
-  - enabled: 1
     path: Assets/Games/Syafiq/Scenes/Game_Syafiq.unity
     guid: d89c47ab07e6b4f4485bbdd7cba81576
   - enabled: 1

@@ -6,7 +6,7 @@ namespace MultiverseArcade.Core
 {
     /// <summary>
     /// Registry terpusat yang memuat seluruh katalog game di Multiverse Arcade.
-    /// Digunakan oleh GameSelectionUI untuk menghasilkan kartu secara otomatis.
+    /// Dipakai Nexus untuk membangun portal dan oleh GameManager untuk memetakan scene ke game.
     /// Sesuai GDD Bagian 2.5.
     /// </summary>
     [CreateAssetMenu(fileName = "GameRegistry", menuName = "Multiverse Arcade/Game Registry", order = 0)]

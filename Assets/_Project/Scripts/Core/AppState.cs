@@ -2,18 +2,15 @@ namespace MultiverseArcade.Core
 {
     /// <summary>
     /// State global aplikasi Multiverse Arcade sesuai GDD Bagian 2.3.
-    /// Boot -> MainMenu -> GameSelection -> Loading -> InGame <-> Paused -> Quit.
+    /// Boot -> Title -> Nexus -> Loading -> InGame <-> Paused -> Loading -> Nexus ... -> Quit (GDD v3.0 bagian 3.1).
     /// </summary>
     public enum AppState
     {
         Boot,
-        MainMenu,
-        GameSelection,
         Loading,
         InGame,
         Paused,
         Quit,
-        // v3.0 (GDD Nexus). Ditambah di akhir agar nilai enum lama yang tersimpan tidak bergeser.
         Title,
         Nexus
     }
