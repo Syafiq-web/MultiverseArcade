@@ -23,6 +23,19 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi beb
 | `sfx_explosion.wav` | SFX Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Kematian Zombie & Slime Splatter |
 | `sfx_game_over.wav` | SFX UI/Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Layar Game Over |
 | `sfx_weapon_switch.wav` | SFX Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Ganti Senjata (Plasma Rifle / Shotgun) |
+| `sfx_nexus_dive.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Portal Dive |
+| `sfx_nexus_blink.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Transisi Blink |
+| `sfx_nexus_land.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Mendarat di Nexus |
+| `sfx_nexus_reward.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Panel Hadiah |
+| `sfx_nexus_shard.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Shard Tiba di HUD |
+| `sfx_nexus_purchase.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Beli Kosmetik |
+| `sfx_nexus_denied.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Pembelian Ditolak |
+| `sfx_nexus_equip.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Pasang Kosmetik |
+| `sfx_nexus_panel_open.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Buka Panel Nexus |
+| `sfx_nexus_panel_close.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Tutup Panel Nexus |
+| `sfx_nexus_quickjump.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Buka Quick Jump |
+| `amb_nexus_drone.wav` | BGM Drone Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Ambience Hub Nexus (Bootstrap) |
+| `amb_portal_sealed.wav` | Ambience Portal | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Dengung Portal Sealed |
 
 ---
 

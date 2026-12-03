@@ -35,6 +35,7 @@ namespace MultiverseArcade.EditorTools
         private const string TEX_DIR = "Assets/_Project/Nexus/Art/Textures";
         private const string ART_MAT_DIR = "Assets/_Project/Nexus/Art/Materials";
         private const string FONT_DIR = "Assets/_Project/Nexus/Art/Fonts";
+        private const string AUDIO_DIR = "Assets/_Project/Nexus/Audio";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -76,6 +77,7 @@ namespace MultiverseArcade.EditorTools
             if (registry == null) throw new InvalidOperationException($"GameRegistry tidak ditemukan di {REGISTRY_PATH}. Jalankan Multiverse/Build Hub dulu.");
 
             EnsureGameInfoDefaults(registry);
+            EnsureNexusAudioImports();
             var mats = new Mats();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -119,6 +121,46 @@ namespace MultiverseArcade.EditorTools
         }
 
         #region Data
+        private static void EnsureNexusAudioImports()
+        {
+            string[] sfxFiles =
+            {
+                "sfx_nexus_dive.wav", "sfx_nexus_blink.wav", "sfx_nexus_land.wav",
+                "sfx_nexus_reward.wav", "sfx_nexus_shard.wav", "sfx_nexus_purchase.wav",
+                "sfx_nexus_denied.wav", "sfx_nexus_equip.wav", "sfx_nexus_panel_open.wav",
+                "sfx_nexus_panel_close.wav", "sfx_nexus_quickjump.wav"
+            };
+            foreach (var f in sfxFiles) EnsureAudioClip($"{AUDIO_DIR}/{f}", false);
+            EnsureAudioClip($"{AUDIO_DIR}/amb_nexus_drone.wav", true);
+            EnsureAudioClip($"{AUDIO_DIR}/amb_portal_sealed.wav", true);
+        }
+
+        private static AudioClip EnsureAudioClip(string path, bool isLoop)
+        {
+            var imp = AssetImporter.GetAtPath(path) as AudioImporter;
+            if (imp != null)
+            {
+                var cur = imp.defaultSampleSettings;
+                var targetLoad = isLoop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                var targetFormat = isLoop ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.PCM;
+                float targetQuality = isLoop ? 0.7f : cur.quality;
+                bool dirty = cur.loadType != targetLoad
+                          || cur.compressionFormat != targetFormat
+                          || (isLoop && Mathf.Abs(cur.quality - targetQuality) > 0.01f)
+                          || imp.loadInBackground != isLoop;
+                if (dirty)
+                {
+                    cur.loadType = targetLoad;
+                    cur.compressionFormat = targetFormat;
+                    if (isLoop) cur.quality = targetQuality;
+                    imp.defaultSampleSettings = cur;
+                    imp.loadInBackground = isLoop;
+                    imp.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+
         private static void EnsureGameInfoDefaults(GameRegistry registry)
         {
             // Hanya mengisi field yang masih kosong, agar isian anggota tim tidak tertimpa.
