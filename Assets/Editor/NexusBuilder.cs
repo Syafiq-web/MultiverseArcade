@@ -563,9 +563,9 @@ namespace MultiverseArcade.EditorTools
             psRenderer.receiveShadows = false;
 
             // Dua lapis nebula tipis di luar radius 35 u, di belakang aurora Restorasi.
-            CreateNebulaQuad("Nebula_Purple", root, new Vector3(-22f, 16f, 38f), new Vector2(60f, 38f),
+            CreateNebulaQuad("Nebula_Purple", root, new Vector3(-24f, 28f, 42f), new Vector2(52f, 28f),
                 NebulaMaterial($"{ART_MAT_DIR}/M_Nexus_Nebula_0.mat", Hex("3A2A6A"), 0.20f, nebulaTex));
-            CreateNebulaQuad("Nebula_DeepBlue", root, new Vector3(26f, 18f, 40f), new Vector2(66f, 42f),
+            CreateNebulaQuad("Nebula_DeepBlue", root, new Vector3(28f, 30f, 44f), new Vector2(56f, 30f),
                 NebulaMaterial($"{ART_MAT_DIR}/M_Nexus_Nebula_1.mat", Hex("1E2A55"), 0.22f, nebulaTex));
         }
 
