@@ -25,7 +25,7 @@ Mandor menulis SPK  ->  Tukang kerja di branch agy/<nomor-SPK>  ->  Tukang test 
 
 1. **SPK** ada di `docs/work-orders/SPK-<nomor>-<judul>.md`, dibuat dari `docs/work-orders/_TEMPLATE.md`.
 2. **Branch:** Tukang selalu bekerja di `agy/SPK-<nomor>`, dibuat dari `main` terbaru. Tukang **tidak** commit langsung ke `main`, **tidak** merge, **tidak** push.
-3. **Commit kecil:** satu langkah logis per commit, pesan commit berbahasa Inggris dengan format `type(scope): ringkasan` (contoh: `art(nexus): add obsidian floor material`).
+3. **Commit kecil:** satu langkah logis per commit, pesan commit berbahasa Inggris dengan format `type(scope): ringkasan` (contoh: `art(nexus): add obsidian floor material`). **Dilarang** menambahkan atribusi AI di commit (trailer `Co-Authored-By`, nama agen, atau tautan tool AI).
 4. **Laporan:** setelah selesai, Tukang mengisi bagian *Laporan Tukang* di file SPK itu sendiri (lihat template), lalu commit file SPK tersebut di branch yang sama.
 5. **Review:** Mandor membaca diff, menjalankan test, lalu merge atau mengembalikan dengan catatan revisi di SPK.
 
