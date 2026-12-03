@@ -34,5 +34,6 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi beb
 ---
 
 ## 4. Model 3D & Grafis
+- **Wanderer (`characterMedium.fbx`, `idle.fbx`, `run.fbx`):** Kenney (Blocky Characters), lisensi CC0 1.0 Universal (https://kenney.nl/assets/blocky-characters). Digunakan untuk avatar hub Nexus.
 - **Arena, Tembok, & Karakter:** Dibuat secara prosedural menggunakan Unity Primitive Meshes (Cylinder, Cube, Sphere) dengan shader Universal Render Pipeline (URP Lit / Simple Lit) untuk memastikan performa tinggi (< 300 draw calls) dan kompatibilitas tanpa dependensi eksternal berbayar.
 - **Ikon UI & Gradient:** Prosedural Unity Canvas UGUI primitives & procedural sprites.

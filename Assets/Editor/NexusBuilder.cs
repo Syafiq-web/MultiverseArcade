@@ -8,6 +8,7 @@ using MultiverseArcade.Nexus.Hub;
 using MultiverseArcade.Nexus.Meta;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -30,6 +31,7 @@ namespace MultiverseArcade.EditorTools
         private const string MAT_DIR = "Assets/_Project/Nexus/Materials";
         private const string PROFILE_DIR = "Assets/_Project/Nexus/Settings";
         private const string DATA_DIR = "Assets/_Project/Nexus/Data";
+        private const string WANDERER_DIR = "Assets/_Project/Nexus/Art/Wanderer";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -467,16 +469,36 @@ namespace MultiverseArcade.EditorTools
             // Visual dipisah dari collider (pivot di kaki) supaya lean tidak memutar collider.
             var visual = new GameObject("Visual").transform;
             visual.SetParent(go.transform, false);
-            var body = Prim(PrimitiveType.Capsule, "Body", visual, new Vector3(0f, 0.8f, 0f), new Vector3(0.75f, 0.8f, 0.75f), m.Wanderer);
-            NoCollider(body);
-            var visor = Prim(PrimitiveType.Cube, "Visor", visual, new Vector3(0f, 1.25f, 0.3f), new Vector3(0.46f, 0.13f, 0.18f), m.GoldGlow);
-            NoCollider(visor);
-            var pack = Prim(PrimitiveType.Cube, "Pack", visual, new Vector3(0f, 0.95f, -0.34f), new Vector3(0.4f, 0.5f, 0.16f), m.ObsidianLight);
-            NoCollider(pack);
+
+            EnsureWandererAssets(out var modelAsset, out var animController);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, visual);
+            model.name = "CharacterModel";
+            model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            model.transform.localScale = Vector3.one;
+
+            var renderers = model.GetComponentsInChildren<Renderer>();
+            Renderer bodyRenderer = model.GetComponentInChildren<SkinnedMeshRenderer>() ?? (Renderer)renderers.FirstOrDefault();
+            Bounds bounds = CalculateHierarchyBounds(renderers);
+            float scale = bounds.size.y > 0.001f ? 1.7f / bounds.size.y : 1f;
+            model.transform.localScale = Vector3.one * scale;
+            model.transform.localPosition = new Vector3(0f, -bounds.min.y * scale, 0f);
+
+            foreach (var r in renderers)
+            {
+                r.sharedMaterial = m.Wanderer;
+            }
+
+            var anim = model.GetComponent<Animator>();
+            if (anim == null) anim = model.AddComponent<Animator>();
+            anim.runtimeAnimatorController = animController;
+            anim.applyRootMotion = false;
+
+            Bounds scaledBounds = CalculateHierarchyBounds(renderers);
+            float headTopY = scaledBounds.size.y > 0.001f ? scaledBounds.max.y + 0.02f : 1.72f;
 
             var head = new GameObject("HeadAnchor").transform;
             head.SetParent(visual, false);
-            head.localPosition = new Vector3(0f, 1.58f, 0f);
+            head.localPosition = new Vector3(0f, headTopY, 0f);
 
             var trailGo = new GameObject("TrailEmitter");
             trailGo.transform.SetParent(visual, false);
@@ -491,9 +513,123 @@ namespace MultiverseArcade.EditorTools
 
             var wc = go.AddComponent<WandererController>();
             wc.Configure(visual);
+            go.AddComponent<WandererAnimatorDriver>();
             appearance = go.AddComponent<WandererAppearance>();
-            appearance.Configure(body.GetComponent<Renderer>(), head, trail, m.PortalAccent);
+            appearance.Configure(bodyRenderer, head, trail, m.PortalAccent);
             return wc;
+        }
+
+        private static Bounds CalculateHierarchyBounds(Renderer[] renderers)
+        {
+            var combined = new Bounds();
+            bool hasBounds = false;
+            foreach (var r in renderers)
+            {
+                if (r == null) continue;
+                if (!hasBounds)
+                {
+                    combined = r.bounds;
+                    hasBounds = true;
+                }
+                else
+                {
+                    combined.Encapsulate(r.bounds);
+                }
+            }
+            return combined;
+        }
+
+        private static void EnsureWandererAssets(out GameObject modelAsset, out RuntimeAnimatorController controller)
+        {
+            string charPath = $"{WANDERER_DIR}/characterMedium.fbx";
+            string idlePath = $"{WANDERER_DIR}/idle.fbx";
+            string runPath = $"{WANDERER_DIR}/run.fbx";
+            string ctrlPath = $"{WANDERER_DIR}/WandererAnimator.controller";
+
+            var charImp = AssetImporter.GetAtPath(charPath) as ModelImporter;
+            if (charImp != null && (charImp.animationType != ModelImporterAnimationType.Generic ||
+                                    charImp.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel))
+            {
+                charImp.animationType = ModelImporterAnimationType.Generic;
+                charImp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                charImp.SaveAndReimport();
+            }
+
+            modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(charPath);
+            var avatar = AssetDatabase.LoadAllAssetsAtPath(charPath).OfType<Avatar>().FirstOrDefault();
+
+            var idleClip = EnsureLoopingClip(idlePath, avatar);
+            var runClip = EnsureLoopingClip(runPath, avatar);
+
+            var ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath);
+            if (ac == null)
+            {
+                ac = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+                ac.AddParameter("Speed", AnimatorControllerParameterType.Float);
+                var rootSm = ac.layers[0].stateMachine;
+                var tree = new BlendTree
+                {
+                    name = "Locomotion",
+                    blendType = BlendTreeType.Simple1D,
+                    blendParameter = "Speed",
+                    useAutomaticThresholds = false
+                };
+                AssetDatabase.AddObjectToAsset(tree, ac);
+                if (idleClip != null) tree.AddChild(idleClip, 0f);
+                if (runClip != null) tree.AddChild(runClip, 0.6f);
+                var state = rootSm.AddState("Locomotion");
+                state.motion = tree;
+                rootSm.defaultState = state;
+                EditorUtility.SetDirty(ac);
+                AssetDatabase.SaveAssets();
+            }
+            controller = ac;
+        }
+
+        private static AnimationClip EnsureLoopingClip(string fbxPath, Avatar sourceAvatar)
+        {
+            var imp = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+            if (imp != null)
+            {
+                bool dirty = false;
+                if (imp.animationType != ModelImporterAnimationType.Generic)
+                {
+                    imp.animationType = ModelImporterAnimationType.Generic;
+                    dirty = true;
+                }
+                if (imp.avatarSetup != ModelImporterAvatarSetup.CopyFromOther)
+                {
+                    imp.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                    dirty = true;
+                }
+                if (sourceAvatar != null && imp.sourceAvatar != sourceAvatar)
+                {
+                    imp.sourceAvatar = sourceAvatar;
+                    dirty = true;
+                }
+
+                var clips = imp.clipAnimations != null && imp.clipAnimations.Length > 0
+                    ? imp.clipAnimations
+                    : imp.defaultClipAnimations;
+                if (clips != null && clips.Length > 0)
+                {
+                    for (int i = 0; i < clips.Length; i++)
+                    {
+                        if (!clips[i].loopTime)
+                        {
+                            clips[i].loopTime = true;
+                            dirty = true;
+                        }
+                    }
+                    if (dirty) imp.clipAnimations = clips;
+                }
+
+                if (dirty) imp.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAllAssetsAtPath(fbxPath)
+                .OfType<AnimationClip>()
+                .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
         }
 
         private static Material TrailMaterial()
