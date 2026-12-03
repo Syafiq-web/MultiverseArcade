@@ -15,6 +15,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 
 namespace MultiverseArcade.EditorTools
@@ -34,6 +35,7 @@ namespace MultiverseArcade.EditorTools
         private const string WANDERER_DIR = "Assets/_Project/Nexus/Art/Wanderer";
         private const string TEX_DIR = "Assets/_Project/Nexus/Art/Textures";
         private const string ART_MAT_DIR = "Assets/_Project/Nexus/Art/Materials";
+        private const string FONT_DIR = "Assets/_Project/Nexus/Art/Fonts";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -321,6 +323,7 @@ namespace MultiverseArcade.EditorTools
                 spawn.localRotation = Quaternion.identity;
 
                 BuildPortalPreview(t, info, out var group, out var title, out var details);
+                title.font = EnsureDisplayFont();
 
                 var portal = portalGo.AddComponent<Portal>();
                 portal.Configure(info, surface.GetComponent<Renderer>(),
@@ -948,7 +951,7 @@ namespace MultiverseArcade.EditorTools
             titleGroup = Group("Title", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0f));
             Stretch((RectTransform)titleGroup.transform, Vector2.zero, Vector2.zero);
             titleGroup.blocksRaycasts = false;
-            var logo = MakeText("Logo", titleGroup.transform, "Multiverse Arcade", 108, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            var logo = MakeText("Logo", titleGroup.transform, "Multiverse Arcade", 108, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, EnsureDisplayFont());
             logo.characterSpacing = 4f;
             Anchor(logo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 150f), new Vector2(1600f, 140f));
             var tag = MakeText("Tagline", titleGroup.transform, "Lima dimensi. Satu Nexus.", 32, Gold, TextAlignmentOptions.Center);
@@ -966,7 +969,7 @@ namespace MultiverseArcade.EditorTools
             rpCard.gameObject.AddComponent<Image>().color = new Color(0.055f, 0.043f, 0.086f, 0.97f);
             var rpAccent = UIRect("Accent", rpCard, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -4f), Vector2.zero);
             rpAccent.gameObject.AddComponent<Image>().color = Gold;
-            var rpTitle = MakeText("Title", rpCard, "", 40, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            var rpTitle = MakeText("Title", rpCard, "", 40, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, EnsureDisplayFont());
             Anchor(rpTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(640f, 56f));
             var rows = new TextMeshProUGUI[5];
             for (int i = 0; i < rows.Length; i++)
@@ -1011,7 +1014,7 @@ namespace MultiverseArcade.EditorTools
         private static TerminalUI BuildTerminal(Transform root)
         {
             var group = Overlay("Terminal", root, new Vector2(820f, 600f), out var card);
-            var title = MakeText("Title", card, "Terminal", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold);
+            var title = MakeText("Title", card, "Terminal", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold, EnsureDisplayFont());
             Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(48f, -30f), new Vector2(400f, 56f));
 
             var settingsTab = MakeButton("Tab_Settings", card, new Vector2(-150f, 200f), new Vector2(260f, 56f), out _, "Pengaturan", 24);
@@ -1051,7 +1054,7 @@ namespace MultiverseArcade.EditorTools
         private static PrizeCounterUI BuildPrizeCounter(Transform root, CosmeticCatalog catalog)
         {
             var group = Overlay("PrizeCounter", root, new Vector2(1060f, 700f), out var card);
-            var title = MakeText("Title", card, "Prize Counter", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold);
+            var title = MakeText("Title", card, "Prize Counter", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold, EnsureDisplayFont());
             Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(48f, -30f), new Vector2(500f, 56f));
             var balance = MakeText("Balance", card, "", 30, Color.white, TextAlignmentOptions.Right);
             Anchor(balance.rectTransform, new Vector2(1f, 1f), new Vector2(-48f, -36f), new Vector2(400f, 50f));
@@ -1527,8 +1530,39 @@ namespace MultiverseArcade.EditorTools
             return g;
         }
 
+        private static TMP_FontAsset EnsureDisplayFont()
+        {
+            string fontAssetPath = $"{FONT_DIR}/Cinzel-Bold SDF.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fontAssetPath);
+            if (existing != null) return existing;
+
+            string ttfPath = $"{FONT_DIR}/Cinzel-Bold.ttf";
+            var font = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            if (font == null) return null;
+
+            var fontAsset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024);
+            string ascii = new string(Enumerable.Range(32, 95).Select(i => (char)i).ToArray());
+            fontAsset.TryAddCharacters(ascii, out _);
+            fontAsset.atlasPopulationMode = AtlasPopulationMode.Static;
+
+            AssetDatabase.CreateAsset(fontAsset, fontAssetPath);
+            if (fontAsset.atlasTextures != null && fontAsset.atlasTextures.Length > 0 && fontAsset.atlasTextures[0] != null)
+            {
+                fontAsset.atlasTextures[0].name = "Cinzel-Bold SDF Atlas";
+                AssetDatabase.AddObjectToAsset(fontAsset.atlasTextures[0], fontAsset);
+            }
+            if (fontAsset.material != null)
+            {
+                fontAsset.material.name = "Cinzel-Bold SDF Material";
+                AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+            }
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
+            return fontAsset;
+        }
+
         private static TextMeshProUGUI MakeText(string name, Transform parent, string text, float size, Color color,
-            TextAlignmentOptions align, FontStyles style = FontStyles.Normal)
+            TextAlignmentOptions align, FontStyles style = FontStyles.Normal, TMP_FontAsset font = null)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -1538,6 +1572,7 @@ namespace MultiverseArcade.EditorTools
             t.color = color;
             t.alignment = align;
             t.fontStyle = style;
+            if (font != null) t.font = font;
             t.enableWordWrapping = true;
             t.raycastTarget = false;
             return t;

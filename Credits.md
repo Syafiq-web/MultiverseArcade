@@ -30,6 +30,7 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi beb
 | Nama Font | Pembuat | Lisensi | URL Sumber | Digunakan Pada |
 |---|---|---|---|---|
 | Liberation Sans SDF | Red Hat / Unity Technologies | SIL Open Font License (OFL) v1.1 | https://github.com/liberationfonts | Seluruh Teks TextMesh Pro (Header, Card, Dialog, HUD) |
+| Cinzel Bold | Natanael Gama (NDISCOVER) | SIL Open Font License (OFL) v1.1 | https://github.com/NDISCOVER/Cinzel | Judul Nexus (Logo Title, Terminal, Prize Counter, RewardPanel, Preview Portal) |
 
 ---
 
