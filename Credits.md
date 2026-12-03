@@ -35,6 +35,7 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi beb
 
 ## 4. Model 3D & Grafis
 - **Tekstur Bintang & Nebula (`T_Nexus_StarDot.png`, `T_Nexus_NebulaNoise.png`):** Dibuat untuk proyek ini secara prosedural via generator tekstur di `NexusBuilder.cs` (radial falloff 64x64 dan multi-octave Perlin FBM 256x256 dengan radial falloff).
+- **Tekstur Swirl Portal (`T_Nexus_PortalSwirl.png`):** Dibuat untuk proyek ini secara prosedural via generator tekstur di `NexusBuilder.cs` (Perlin noise tileable 256x256 berbasis pemetaan sin/cos pada sumbu V).
 - **Tekstur Lantai (`Tiles141`):** ambientCG (https://ambientcg.com/view?id=Tiles141), lisensi CC0 1.0 Universal. Digunakan pada lantai platform Nexus.
 - **Tekstur Batu Kasar (`Rock062`):** ambientCG (https://ambientcg.com/view?id=Rock062), lisensi CC0 1.0 Universal. Digunakan pada pilar portal, plinth, kios, dan pedestal Nexus.
 - **Wanderer (`characterMedium.fbx`, `idle.fbx`, `run.fbx`):** Kenney (Blocky Characters), lisensi CC0 1.0 Universal (https://kenney.nl/assets/blocky-characters). Digunakan untuk avatar hub Nexus.

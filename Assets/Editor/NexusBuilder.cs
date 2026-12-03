@@ -308,6 +308,8 @@ namespace MultiverseArcade.EditorTools
                 ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 NoCollider(ring);
 
+                BuildPortalParticles(t);
+
                 // Dinding tak terlihat di bukaan portal: pemain tidak bisa berjalan menembus.
                 var block = portalGo.AddComponent<BoxCollider>();
                 block.center = new Vector3(0f, 2f, 0f);
@@ -327,6 +329,48 @@ namespace MultiverseArcade.EditorTools
                 result.Add(portal);
             }
             return result.ToArray();
+        }
+
+        private static void BuildPortalParticles(Transform portal)
+        {
+            var dotTex = EnsureSoftDotTexture($"{TEX_DIR}/T_Nexus_StarDot.png");
+            var go = new GameObject("SuctionParticles");
+            go.transform.SetParent(portal, false);
+            go.transform.localPosition = new Vector3(0f, 2.05f, 0.04f);
+
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.maxParticles = 25;
+            main.loop = true;
+            main.startLifetime = 1.1f;
+            main.startSpeed = -1.1f; // Negatif: partikel tersedot dari tepi menuju pusat permukaan.
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.10f);
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.playOnAwake = false;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 18f;
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 1.25f;
+            shape.radiusThickness = 0f;
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.2f), new GradientAlphaKey(0f, 1f) }
+            );
+            col.color = new ParticleSystem.MinMaxGradient(grad);
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = ParticleAdditiveMaterial($"{ART_MAT_DIR}/M_Nexus_PortalParticle.mat", dotTex, Color.white);
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
         }
 
         private static void BuildPortalPreview(Transform portal, GameInfo info, out CanvasGroup group,
@@ -1318,7 +1362,43 @@ namespace MultiverseArcade.EditorTools
                     rockAlbedo, rockNormal, 0.85f, new Vector2(2f, 2f));
                 ObsidianLight = LitTextured($"{MAT_DIR}/M_Nexus_ObsidianLight.mat", new Color(0.78f, 0.68f, 1.0f), 0.35f,
                     rockAlbedo, rockNormal, 0.75f, new Vector2(2f, 2f));
+
+                var swirlTex = EnsurePortalSwirlTexture($"{TEX_DIR}/T_Nexus_PortalSwirl.png");
+                PortalSurface.SetTexture("_BaseMap", swirlTex);
+                PortalSurface.SetTexture("_EmissionMap", swirlTex);
+                EditorUtility.SetDirty(PortalSurface);
             }
+        }
+
+        private static Texture2D EnsurePortalSwirlTexture(string path)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                const int size = 256;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = x / (float)size;
+                        float v = y / (float)size;
+                        // Tileable di sumbu V (sin/cos) agar guliran _BaseMap_ST.w mulus tanpa garis sambungan.
+                        float angle = v * Mathf.PI * 2f;
+                        float nx = Mathf.Cos(angle) * 1.4f + u * 3.5f;
+                        float ny = Mathf.Sin(angle) * 1.4f + u * 3.5f;
+                        float n1 = Mathf.PerlinNoise(nx + 4.2f, ny + 7.1f);
+                        float n2 = Mathf.PerlinNoise(nx * 2.1f + 1.3f, ny * 2.1f + 9.8f);
+                        float val = Mathf.Clamp01(0.25f + 0.75f * (0.65f * n1 + 0.35f * n2));
+                        tex.SetPixel(x, y, new Color(val, val, val, 1f));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            return EnsureTexture(path, false);
         }
 
         private static Texture2D EnsureTexture(string path, bool isNormal)
