@@ -109,17 +109,35 @@ File `NexusAudioWiringTests.cs`, membuka scene lewat `EditorSceneManager.OpenSce
 
 ## Laporan Tukang
 
-**Status akhir:** <REVIEW / BLOCKED>
+**Status akhir:** REVIEW
 
 **Yang dikerjakan:**
-- <ringkas per commit>
+- `93d1688` `audio(nexus): generate procedural crystal and stone audio clips` — Membuat skrip deterministik `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` (`random.seed(42)`, fade-in/out, penghapusan DC offset, puncak -3 dBFS, loop mulus), menghasilkan 13 klip WAV (11 SFX mono + `amb_nexus_drone.wav` stereo + `amb_portal_sealed.wav` mono, total 4,86 MB), mengatur `AudioImporter` di `NexusBuilder.cs` (hanya `SaveAndReimport` bila berubah), dan mencatat seluruh klip di `Credits.md`.
+- `a337f7e` `feat(nexus): wire nexus ambient drone as bootstrap default music` — Memasang `amb_nexus_drone.wav` sebagai default music `AudioManager` di `WireBootstrap()` (`Bootstrap.unity`).
+- `734453d` `feat(nexus): add spatial portal audio scaled by settings` — Membuat `SettingsScaledAudio.cs`, menambahkan anak `PortalAudio` 3D pada `BuildPortals()`, dan mengatur pemutaran/volume/jarak di `Portal.Refresh()` (hanya `Play()` bila klip berubah atau belum playing).
+- `036a081` `feat(nexus): wire 11 NexusSfx cues in NexusBuilder` — Menambahkan `BuildSfx(NexusSfx)` di `NexusBuilder.cs` untuk mengisi 11 entri `NexusCue` beserta volume masing-masing.
+- `deb33e3` `test(nexus): add EditMode audio wiring tests` — Menambahkan `NexusAudioWiringTests.cs` (3 test EditMode: `NexusSfx`, `PortalAudio` + `SettingsScaledAudio`, dan `AudioManager._defaultMenuMusic` di `Bootstrap.unity`, memakai `OpenSceneMode.Additive` dan `SerializedObject`).
+- Verifikasi build dua kali berturut-turut: setelah build 1 dan build 2, `git diff --name-only` hanya berisi `Assets/_Project/Scenes/Nexus.unity` (tidak ada `.wav.meta` atau aset lain yang berubah ulang).
 
-**Daftar klip:** <file, durasi, ukuran, sumber>
+**Daftar klip:** (44,1 kHz 16-bit PCM, prosedural via `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py`, total 4,86 MB)
+- `sfx_nexus_dive.wav` — 0,800 s, 68,9 KB (mono)
+- `sfx_nexus_blink.wav` — 0,150 s, 13,0 KB (mono)
+- `sfx_nexus_land.wav` — 0,280 s, 24,2 KB (mono)
+- `sfx_nexus_reward.wav` — 1,150 s, 99,1 KB (mono)
+- `sfx_nexus_shard.wav` — 0,110 s, 9,5 KB (mono)
+- `sfx_nexus_purchase.wav` — 0,320 s, 27,6 KB (mono)
+- `sfx_nexus_denied.wav` — 0,180 s, 15,5 KB (mono)
+- `sfx_nexus_equip.wav` — 0,100 s, 8,7 KB (mono)
+- `sfx_nexus_panel_open.wav` — 0,220 s, 19,0 KB (mono)
+- `sfx_nexus_panel_close.wav` — 0,220 s, 19,0 KB (mono)
+- `sfx_nexus_quickjump.wav` — 0,240 s, 20,7 KB (mono)
+- `amb_nexus_drone.wav` — 24,000 s, 4134,4 KB (stereo, loop mulus)
+- `amb_portal_sealed.wav` — 6,000 s, 516,8 KB (mono, loop mulus)
 
-**Hasil test:** EditMode <x/x>, PlayMode <x/x>, Capture <x/x>
+**Hasil test:** EditMode `43/43 Passed`, PlayMode `2/2 Passed` (1 `[Explicit]` skipped), Capture (`NexusVisualCapture`) `1/1 Passed`. Build batchmode tanpa `error CS` dan tanpa `LogError` dari `BuildSfx`. `runInBackground` sudah dikembalikan ke `0` tanpa BOM (`ProjectSettings` bersih).
 
 **Kendala / pertanyaan untuk Mandor:**
-- <kosongkan bila tidak ada>
+- Tidak ada. Siap direview.
 
 ---
 
