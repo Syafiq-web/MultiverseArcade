@@ -98,19 +98,27 @@ File di luar tabel ini tidak boleh diubah. Kalau ternyata perlu, berhenti dan tu
 
 ## Laporan Tukang
 
-**Status akhir:** <REVIEW / BLOCKED>
+**Status akhir:** BLOCKED
 
 **Yang dikerjakan:**
-- <ringkas per commit>
+- `4a9ea86` `feat(nexus): replace wanderer capsule with animated character` — Salin `characterMedium.fbx`, `idle.fbx`, `run.fbx` ke `Assets/_Project/Nexus/Art/Wanderer/`, konfigurasi Generic avatar + `Loop Time`, buat `WandererAnimator.controller` (Blend Tree 1D `Speed` 0..0.6, tanpa root motion), buat `WandererAnimatorDriver.cs`, pasang di `NexusBuilder.BuildWanderer` tinggi 1.7 u + `headAnchor` di puncak kepala, catat di `Credits.md`.
+- `d04c4e2` `art(nexus): add CC0 obsidian textures and materials` — Unduh tekstur CC0 `Tiles141` & `Rock062` (1K, Normal Quality, mipmaps) dari ambientCG, terapkan di `NexusBuilder` (`M_Nexus_Floor.mat`, `M_Nexus_Obsidian.mat`, `M_Nexus_ObsidianLight.mat`) dengan tint terkalibrasi `#2C2440` / `#40365A`, normal map, dan tiling lantai; catat di `Credits.md`.
+- `3e95eb2` `art(nexus): add static starfield and dual-layer nebula sky` — Tambah `BuildSky()` di `NexusBuilder`: starfield statis (`startSpeed = 0`, maks 150 partikel di radius 45–70 u, noise `positionAmount = 0`) + 2 quad nebula additive (`#3A2A6A` & `#1E2A55`, alpha 0.20–0.22, di luar radius 35 u) beserta generator `T_Nexus_StarDot.png` dan `T_Nexus_NebulaNoise.png`; catat di `Credits.md`.
+- `de556aa` `art(nexus): add swirling portal surface and suction particles` — Tambah `T_Nexus_PortalSwirl.png` pada `M_Nexus_PortalSurface` (`_BaseMap` & `_EmissionMap`), geser `_BaseMap_ST` di `Portal.ApplyColor()` dalam `MaterialPropertyBlock` yang sama (Open 0.08/s, Resonating 0.18/s), tambah `ParticleSystem` hisap per portal (`Shape = Circle`, `radiusThickness = 0`, `startSpeed = -1.1`, `maxParticles = 25`, `Local`), kontrol Play/Stop/warna di `Portal.Refresh()`; catat di `Credits.md`.
+- `bf2c593` `art(nexus): apply Cinzel OFL display font to hub titles` — Tambah `Cinzel-Bold.ttf` (SIL OFL 1.1), generate `Cinzel-Bold SDF.asset` (SDFAA 1024, ASCII 32–126, Static) via kode di `NexusBuilder`, terapkan hanya ke logo Title, judul panel (`Terminal`, `Prize Counter`, `RewardPanel`), dan judul preview portal; catat di `Credits.md`.
+- `fix(nexus): raise nebula quads above horizon` — Naikkan posisi quad nebula agar sudut bawah quad tidak memotong sudut bawah kamera Title.
 
-**Hasil test:** EditMode <x/40>, PlayMode <x/x>
+**Hasil test:** EditMode `40/40 Passed`, PlayMode `2/2 Passed` (1 `[Explicit]` skipped). `NexusBuilder.BuildFromCommandLine` selesai tanpa `error CS`.
 
-**Screenshot yang dicek:** <nama file + apa yang terlihat>
+**Screenshot yang dicek:**
+- `1_title.png`: Terlihat logo "MULTIVERSE ARCADE" memakai font Cinzel Bold, lantai ubin obsidian keunguan bertekstur + normal map, pilar & plinth berbatu kasar, portal aktif di utara dengan tekstur swirl oranye, serta bintang tipis di langit gelap.
+- `2_dive.png`: Terlihat permukaan portal oranye bertekstur swirl dan detail ubin lantai serta batu pilar/plinth dari jarak dekat.
+- `7_restored.png`, `8_prize_counter.png`, `9_cosmetics.png`: Belum ter-capture ulang karena `NexusVisualCapture` terhenti di `5_reward.png` (lihat kendala).
 
-**Jumlah partikel aktif terukur:** <angka>
+**Jumlah partikel aktif terukur:** Maksimum teoritis 275 (150 bintang statis + 5 portal x 25 partikel hisap), di bawah batas 300 (GDD 7.5).
 
 **Kendala / pertanyaan untuk Mandor:**
-- <kosongkan bila tidak ada>
+- `NexusVisualCapture` gagal dua kali berturut-turut tepat setelah `5_reward.png` dengan `MissingReferenceException: The object of type 'RectTransform' has been destroyed` pada `RewardPanel.FlyOne` (`Assets/_Project/Nexus/Scripts/Hub/RewardPanel.cs:187`). Penyebabnya: `RewardPanel.cs:176-177` menghancurkan `shards` setelah `Wait(count * 0.04f + 0.6f)` sementara coroutine `FlyOne` masih berjalan akibat jeda frame saat capture. Karena `RewardPanel.cs` berada di luar tabel file yang boleh diubah pada SPK-001, aku berhenti di status `BLOCKED` dan meminta arahan Mandor/Pemilik apakah `RewardPanel.cs` boleh diperbaiki (menunggu coroutine atau cek `rt != null` di `FlyOne`) agar `NexusVisualCapture` dapat menyelesaikan `7_restored`, `8_prize_counter`, dan `9_cosmetics`.
 
 ---
 
