@@ -8,7 +8,7 @@ Dokumen ini adalah titik masuk untuk melanjutkan pekerjaan dari sesi lain tanpa 
 
 ## 1. Ringkasan dalam Satu Paragraf
 
-Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama berupa menu datar sudah diganti **The Nexus**: platform 3D yang bisa dijelajahi, dengan 5 portal (satu per game), meta-layer Shards, Sigil, Resonansi Harian, Prize Counter, Terminal, dan Restorasi Nexus level 0 sampai 4. Milestone M1 sampai M4 selesai, teruji, dan sudah di `main`. Art pass visual M5 (SPK-001, dikerjakan Antigravity) sudah diterima dan di-merge pada 2026-12-03. Sisa M5: audio dan preview video portal.
+Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama berupa menu datar sudah diganti **The Nexus**: platform 3D yang bisa dijelajahi, dengan 5 portal (satu per game), meta-layer Shards, Sigil, Resonansi Harian, Prize Counter, Terminal, dan Restorasi Nexus level 0 sampai 4. Milestone M1 sampai M4 selesai, teruji, dan sudah di `main`. Art pass visual M5 (SPK-001, dikerjakan Antigravity) sudah diterima dan di-merge pada 2026-12-03. Audio M5 (SPK-002) juga sudah di-merge. Sisa M5: preview video portal.
 
 ## 2. Status Milestone (GDD v3.0 bagian 9)
 
