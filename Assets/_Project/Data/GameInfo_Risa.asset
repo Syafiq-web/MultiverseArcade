@@ -13,16 +13,17 @@ MonoBehaviour:
   m_Name: GameInfo_Risa
   m_EditorClassIdentifier: 
   id: risa
-  displayName: Risa Arcade Project
+  displayName: Nyebrang
   sceneName: Game_Risa
   thumbnail: {fileID: 0}
-  genre: Coming Soon
-  description: Game arcade 3D oleh Risa. Dalam tahap perancangan.
-  controlsHint: Segera hadir
-  isEnabled: 0
+  genre: Arcade 3D - Menyeberang Jalan
+  description: Seberangi empat lajur jalan yang ramai, ambil koin, dan kumpulkan
+    skor sebanyak mungkin.
+  controlsHint: 'WASD / Panah: bergerak   R: ulang   Esc: jeda'
+  isEnabled: 1
   ownerName: Risa
   themeColor: {r: 1, g: 0.46, b: 0.7, a: 1}
-  sigilThresholds: 000000000000000000000000
-  scoreLabel: Score
+  sigilThresholds: 64000000fa000000c2010000
+  scoreLabel: Skor
   previewClip: {fileID: 0}
   musicStem: {fileID: 0}
