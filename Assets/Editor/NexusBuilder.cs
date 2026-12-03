@@ -35,6 +35,7 @@ namespace MultiverseArcade.EditorTools
         private const string TEX_DIR = "Assets/_Project/Nexus/Art/Textures";
         private const string ART_MAT_DIR = "Assets/_Project/Nexus/Art/Materials";
         private const string FONT_DIR = "Assets/_Project/Nexus/Art/Fonts";
+        private const string AUDIO_DIR = "Assets/_Project/Nexus/Audio";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -76,6 +77,7 @@ namespace MultiverseArcade.EditorTools
             if (registry == null) throw new InvalidOperationException($"GameRegistry tidak ditemukan di {REGISTRY_PATH}. Jalankan Multiverse/Build Hub dulu.");
 
             EnsureGameInfoDefaults(registry);
+            EnsureNexusAudioImports();
             var mats = new Mats();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -102,7 +104,8 @@ namespace MultiverseArcade.EditorTools
             Volume diveVolume = BuildVolumes();
 
             var flowGo = new GameObject("_NexusFlow");
-            flowGo.AddComponent<NexusSfx>(); // klip diisi oleh BuildSfx (SPK-002); kosong = senyap
+            var sfx = flowGo.AddComponent<NexusSfx>();
+            BuildSfx(sfx);
             var transitions = flowGo.AddComponent<NexusTransitions>();
             transitions.Configure(cam, wanderer, flash, diveVolume, coreCrystal, rewardPanel, hud, restoration);
             var flow = flowGo.AddComponent<NexusFlow>();
@@ -119,6 +122,79 @@ namespace MultiverseArcade.EditorTools
         }
 
         #region Data
+        private static void EnsureNexusAudioImports()
+        {
+            string[] sfxFiles =
+            {
+                "sfx_nexus_dive.wav", "sfx_nexus_blink.wav", "sfx_nexus_land.wav",
+                "sfx_nexus_reward.wav", "sfx_nexus_shard.wav", "sfx_nexus_purchase.wav",
+                "sfx_nexus_denied.wav", "sfx_nexus_equip.wav", "sfx_nexus_panel_open.wav",
+                "sfx_nexus_panel_close.wav", "sfx_nexus_quickjump.wav"
+            };
+            foreach (var f in sfxFiles) EnsureAudioClip($"{AUDIO_DIR}/{f}", false);
+            EnsureAudioClip($"{AUDIO_DIR}/amb_nexus_drone.wav", true);
+            EnsureAudioClip($"{AUDIO_DIR}/amb_portal_sealed.wav", true);
+        }
+
+        private static AudioClip EnsureAudioClip(string path, bool isLoop)
+        {
+            var imp = AssetImporter.GetAtPath(path) as AudioImporter;
+            if (imp != null)
+            {
+                var cur = imp.defaultSampleSettings;
+                var targetLoad = isLoop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                var targetFormat = isLoop ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.PCM;
+                float targetQuality = isLoop ? 0.7f : cur.quality;
+                bool dirty = cur.loadType != targetLoad
+                          || cur.compressionFormat != targetFormat
+                          || (isLoop && Mathf.Abs(cur.quality - targetQuality) > 0.01f)
+                          || imp.loadInBackground != isLoop;
+                if (dirty)
+                {
+                    cur.loadType = targetLoad;
+                    cur.compressionFormat = targetFormat;
+                    if (isLoop) cur.quality = targetQuality;
+                    imp.defaultSampleSettings = cur;
+                    imp.loadInBackground = isLoop;
+                    imp.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+
+        private static void BuildSfx(NexusSfx sfx)
+        {
+            var specs = new (NexusCue cue, string file, float vol)[]
+            {
+                (NexusCue.PortalDive, "sfx_nexus_dive.wav", 0.9f),
+                (NexusCue.Blink, "sfx_nexus_blink.wav", 0.7f),
+                (NexusCue.ReturnLand, "sfx_nexus_land.wav", 0.7f),
+                (NexusCue.RewardOpen, "sfx_nexus_reward.wav", 0.9f),
+                (NexusCue.ShardArrive, "sfx_nexus_shard.wav", 0.5f),
+                (NexusCue.Purchase, "sfx_nexus_purchase.wav", 0.9f),
+                (NexusCue.PurchaseDenied, "sfx_nexus_denied.wav", 0.7f),
+                (NexusCue.Equip, "sfx_nexus_equip.wav", 0.7f),
+                (NexusCue.PanelOpen, "sfx_nexus_panel_open.wav", 0.7f),
+                (NexusCue.PanelClose, "sfx_nexus_panel_close.wav", 0.7f),
+                (NexusCue.QuickJumpOpen, "sfx_nexus_quickjump.wav", 0.7f),
+            };
+
+            var entries = new NexusSfx.Entry[specs.Length];
+            for (int i = 0; i < specs.Length; i++)
+            {
+                string path = $"{AUDIO_DIR}/{specs[i].file}";
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clip == null) Debug.LogError($"[BuildSfx] Klip tidak ditemukan: {path}");
+                entries[i] = new NexusSfx.Entry
+                {
+                    cue = specs[i].cue,
+                    clip = clip,
+                    volume = specs[i].vol
+                };
+            }
+            sfx.Configure(entries);
+        }
+
         private static void EnsureGameInfoDefaults(GameRegistry registry)
         {
             // Hanya mengisi field yang masih kosong, agar isian anggota tim tidak tertimpa.
@@ -317,6 +393,7 @@ namespace MultiverseArcade.EditorTools
                 NoCollider(ring);
 
                 BuildPortalParticles(t);
+                BuildPortalAudio(t);
 
                 // Dinding tak terlihat di bukaan portal: pemain tidak bisa berjalan menembus.
                 var block = portalGo.AddComponent<BoxCollider>();
@@ -380,6 +457,26 @@ namespace MultiverseArcade.EditorTools
             r.sharedMaterial = ParticleAdditiveMaterial($"{ART_MAT_DIR}/M_Nexus_PortalParticle.mat", dotTex, Color.white);
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
+        }
+
+        private static void BuildPortalAudio(Transform portal)
+        {
+            var go = new GameObject("PortalAudio");
+            go.transform.SetParent(portal, false);
+            go.transform.localPosition = new Vector3(0f, 2.05f, 0f);
+
+            var src = go.AddComponent<AudioSource>();
+            src.loop = true;
+            src.playOnAwake = false;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.minDistance = 2f;
+            src.maxDistance = 10f;
+            src.dopplerLevel = 0f;
+            src.clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AUDIO_DIR}/amb_portal_sealed.wav");
+
+            var scaled = go.AddComponent<SettingsScaledAudio>();
+            scaled.Configure(src, 0.25f, SettingsScaledAudio.Channel.Music);
         }
 
         private static void BuildPortalPreview(Transform portal, GameInfo info, out CanvasGroup group,
@@ -1201,6 +1298,15 @@ namespace MultiverseArcade.EditorTools
             var managers = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "_GLOBAL_MANAGERS");
             if (managers == null) throw new InvalidOperationException("_GLOBAL_MANAGERS tidak ditemukan di Bootstrap.");
             if (managers.GetComponent<MetaProgression>() == null) managers.AddComponent<MetaProgression>();
+            var audioMgr = managers.GetComponentInChildren<AudioManager>(true);
+            if (audioMgr != null)
+            {
+                var click = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/sfx_ui_click.wav");
+                var hover = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/sfx_ui_hover.wav");
+                var drone = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AUDIO_DIR}/amb_nexus_drone.wav");
+                audioMgr.SetAudioClips(click, hover, drone);
+                EditorUtility.SetDirty(audioMgr);
+            }
             StyleLoadingOverlay(managers.transform);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
