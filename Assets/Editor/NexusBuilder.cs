@@ -29,6 +29,7 @@ namespace MultiverseArcade.EditorTools
         private const string REGISTRY_PATH = "Assets/_Project/Data/GameRegistry.asset";
         private const string MAT_DIR = "Assets/_Project/Nexus/Materials";
         private const string PROFILE_DIR = "Assets/_Project/Nexus/Settings";
+        private const string DATA_DIR = "Assets/_Project/Nexus/Data";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -75,24 +76,31 @@ namespace MultiverseArcade.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SetupEnvironment();
 
+            CosmeticCatalog catalog = BuildCatalog();
+
             Transform coreCrystal = BuildPlatform(mats);
             Transform spawnPad = BuildSpawnPad(mats);
             Portal[] portals = BuildPortals(registry, mats);
-            BuildKiosk("PrizeCounter", "Prize Counter", new Vector3(-8f, 0f, -7.5f), mats);
-            BuildKiosk("Terminal", "Terminal", new Vector3(8f, 0f, -7.5f), mats);
+            var kiosks = new[]
+            {
+                BuildKiosk("PrizeCounter", "Prize Counter", KioskType.PrizeCounter, new Vector3(-8f, 0f, -7.5f), mats),
+                BuildKiosk("Terminal", "Terminal", KioskType.Terminal, new Vector3(8f, 0f, -7.5f), mats),
+            };
+            NexusRestoration restoration = BuildRestoration(coreCrystal, portals, mats);
 
-            WandererController wanderer = BuildWanderer(spawnPad, mats);
+            WandererController wanderer = BuildWanderer(spawnPad, mats, out var appearance);
             NexusCamera cam = BuildCamera(wanderer.transform);
-            BuildUI(out var hud, out var quickJump, out var title, out var esc, out var resume, out var quit,
+            BuildUI(catalog, out var hud, out var quickJump, out var title, out var terminal, out var prizeCounter,
                 out var rewardPanel, out var flash);
             BuildEventSystem();
             Volume diveVolume = BuildVolumes();
 
             var flowGo = new GameObject("_NexusFlow");
             var transitions = flowGo.AddComponent<NexusTransitions>();
-            transitions.Configure(cam, wanderer, flash, diveVolume, coreCrystal, rewardPanel, hud);
+            transitions.Configure(cam, wanderer, flash, diveVolume, coreCrystal, rewardPanel, hud, restoration);
             var flow = flowGo.AddComponent<NexusFlow>();
-            flow.Configure(wanderer, cam, spawnPad, portals, hud, quickJump, title, esc, resume, quit, transitions);
+            flow.Configure(wanderer, cam, spawnPad, portals, kiosks, hud, quickJump, title, terminal, prizeCounter,
+                transitions, restoration, appearance, catalog);
 
             Directory.CreateDirectory(Path.GetDirectoryName(SCENE_NEXUS));
             EditorSceneManager.SaveScene(scene, SCENE_NEXUS);
@@ -134,6 +142,56 @@ namespace MultiverseArcade.EditorTools
             }
         }
         #endregion
+
+        // Katalog MVP Prize Counter (GDD v3.0 bagian 4.5). ID stabil karena tersimpan di save pemain.
+        private static CosmeticCatalog BuildCatalog()
+        {
+            Directory.CreateDirectory(DATA_DIR);
+            var defs = new (string id, string name, CosmeticCategory cat, int price, string color, HeadgearShape head, bool exclusive)[]
+            {
+                ("body_ember", "Ember", CosmeticCategory.BodyColor, 80, "F08A5D", HeadgearShape.None, false),
+                ("body_tide", "Tide", CosmeticCategory.BodyColor, 100, "5BC0BE", HeadgearShape.None, false),
+                ("body_dusk", "Dusk", CosmeticCategory.BodyColor, 150, "8E7DBE", HeadgearShape.None, false),
+                ("trail_spark", "Spark", CosmeticCategory.Trail, 150, "E8C77A", HeadgearShape.None, false),
+                ("trail_void", "Void", CosmeticCategory.Trail, 250, "9D6BFF", HeadgearShape.None, false),
+                ("head_antenna", "Antena", CosmeticCategory.Headgear, 200, "5BC0BE", HeadgearShape.Antenna, false),
+                ("head_horns", "Tanduk", CosmeticCategory.Headgear, 300, "C4553B", HeadgearShape.Horns, false),
+                ("head_crown", "Mahkota", CosmeticCategory.Headgear, 400, "E8C77A", HeadgearShape.Crown, false),
+                (WalletService.NexusWardenId, "Nexus Warden", CosmeticCategory.Headgear, 0, "FFE9A8", HeadgearShape.Halo, true),
+            };
+
+            string catalogPath = $"{DATA_DIR}/CosmeticCatalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<CosmeticCatalog>(catalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<CosmeticCatalog>();
+                AssetDatabase.CreateAsset(catalog, catalogPath);
+            }
+            catalog.items.Clear();
+
+            foreach (var d in defs)
+            {
+                string path = $"{DATA_DIR}/SO_Cosmetic_{d.id}.asset";
+                var item = AssetDatabase.LoadAssetAtPath<SO_Cosmetic>(path);
+                if (item == null)
+                {
+                    item = ScriptableObject.CreateInstance<SO_Cosmetic>();
+                    AssetDatabase.CreateAsset(item, path);
+                }
+                item.id = d.id;
+                item.displayName = d.name;
+                item.category = d.cat;
+                item.price = d.price;
+                item.color = Hex(d.color);
+                item.headgear = d.head;
+                item.exclusive = d.exclusive;
+                EditorUtility.SetDirty(item);
+                catalog.items.Add(item);
+            }
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            return catalog;
+        }
 
         #region World
         private static void SetupEnvironment()
@@ -291,7 +349,7 @@ namespace MultiverseArcade.EditorTools
             Stretch(details.rectTransform, new Vector2(16f, 12f), new Vector2(-16f, -58f));
         }
 
-        private static void BuildKiosk(string name, string label, Vector3 pos, Mats m)
+        private static NexusKiosk BuildKiosk(string name, string label, KioskType type, Vector3 pos, Mats m)
         {
             var root = new GameObject(name).transform;
             root.position = pos;
@@ -309,9 +367,94 @@ namespace MultiverseArcade.EditorTools
             ((RectTransform)canvasGo.transform).sizeDelta = new Vector2(300f, 60f);
             var t = MakeText("Text", canvasGo.transform, label, 30, Hex("B8B0C8"), TextAlignmentOptions.Center);
             Stretch(t.rectTransform, Vector2.zero, Vector2.zero);
+
+            var kiosk = root.gameObject.AddComponent<NexusKiosk>();
+            kiosk.Configure(type, label);
+            return kiosk;
         }
 
-        private static WandererController BuildWanderer(Transform spawnPad, Mats m)
+        // Objek Restorasi (GDD v3.0 bagian 4.4): puing, jembatan cahaya ke portal, aurora.
+        private static NexusRestoration BuildRestoration(Transform crystalRoot, Portal[] portals, Mats m)
+        {
+            var root = new GameObject("Restoration").transform;
+
+            var debrisRoot = new GameObject("Debris").transform;
+            debrisRoot.SetParent(root, false);
+            var rng = new System.Random(7); // deterministik: layout puing sama di setiap build
+            var debris = new List<Transform>();
+            for (int i = 0; i < 12; i++)
+            {
+                float a = (float)(rng.NextDouble() * Math.PI * 2);
+                float r = 4f + (float)rng.NextDouble() * 7f;
+                float y = 1.5f + (float)rng.NextDouble() * 3f;
+                float sc = 0.25f + (float)rng.NextDouble() * 0.4f;
+                var d = Prim(PrimitiveType.Cube, $"Shard_{i:00}", debrisRoot, new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r), Vector3.one * sc, m.ObsidianLight);
+                d.transform.localRotation = Quaternion.Euler(rng.Next(360), rng.Next(360), rng.Next(360));
+                NoCollider(d);
+                debris.Add(d.transform);
+            }
+
+            var bridgeRoot = new GameObject("LightBridges").transform;
+            bridgeRoot.SetParent(root, false);
+            var bridges = new List<Renderer>();
+            foreach (var p in portals)
+            {
+                Vector3 from = Vector3.zero, to = p.transform.position;
+                Vector3 dir = new Vector3(to.x, 0f, to.z);
+                float len = dir.magnitude - 3.2f; // dari tepi inlay Core sampai depan plinth portal
+                Vector3 mid = dir.normalized * (1.6f + len * 0.5f) + Vector3.up * 0.02f;
+                var b = Prim(PrimitiveType.Cube, $"Bridge_{p.GameId}", bridgeRoot, mid, new Vector3(0.14f, 0.02f, len), m.PortalAccent);
+                b.transform.rotation = Quaternion.LookRotation(dir.normalized);
+                NoCollider(b);
+                bridges.Add(b.GetComponent<Renderer>());
+            }
+
+            var auroraRoot = new GameObject("Aurora").transform;
+            auroraRoot.SetParent(root, false);
+            var aurora = new List<Renderer>();
+            var auroraColors = new[] { Hex("7B5CFF"), Hex("3FD6C4"), Hex("C45CFF") };
+            for (int i = 0; i < 3; i++)
+            {
+                float a = (110f + i * 40f) * Mathf.Deg2Rad;
+                Vector3 pos = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 20f + Vector3.up * (7f + i);
+                var q = Prim(PrimitiveType.Quad, $"Veil_{i}", auroraRoot, pos, new Vector3(28f, 6f, 1f), AuroraMaterial(i, auroraColors[i]));
+                q.transform.rotation = Quaternion.LookRotation(new Vector3(pos.x, 0f, pos.z).normalized); // menghadap keluar = tampak dari dalam
+                NoCollider(q);
+                aurora.Add(q.GetComponent<Renderer>());
+            }
+
+            var restoration = root.gameObject.AddComponent<NexusRestoration>();
+            restoration.Configure(crystalRoot.GetComponentInChildren<Renderer>(), crystalRoot,
+                GameObject.Find("CoreLight").GetComponent<Light>(), debris.ToArray(), bridges.ToArray(), aurora.ToArray());
+            return restoration;
+        }
+
+        // URP Unlit transparan untuk aurora; alpha diatur NexusRestoration lewat _BaseColor.
+        private static Material AuroraMaterial(int index, Color color)
+        {
+            Directory.CreateDirectory(MAT_DIR);
+            string path = $"{MAT_DIR}/M_Nexus_Aurora_{index}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.One); // aditif: veil bercahaya, bukan menutupi
+            mat.SetInt("_ZWrite", 0);
+            mat.SetFloat("_Cull", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.35f));
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static WandererController BuildWanderer(Transform spawnPad, Mats m, out WandererAppearance appearance)
         {
             var go = new GameObject("Wanderer");
             go.transform.SetPositionAndRotation(spawnPad.position, Quaternion.identity);
@@ -331,9 +474,38 @@ namespace MultiverseArcade.EditorTools
             var pack = Prim(PrimitiveType.Cube, "Pack", visual, new Vector3(0f, 0.95f, -0.34f), new Vector3(0.4f, 0.5f, 0.16f), m.ObsidianLight);
             NoCollider(pack);
 
+            var head = new GameObject("HeadAnchor").transform;
+            head.SetParent(visual, false);
+            head.localPosition = new Vector3(0f, 1.58f, 0f);
+
+            var trailGo = new GameObject("TrailEmitter");
+            trailGo.transform.SetParent(visual, false);
+            trailGo.transform.localPosition = new Vector3(0f, 0.25f, -0.15f);
+            var trail = trailGo.AddComponent<TrailRenderer>();
+            trail.time = 0.4f;
+            trail.minVertexDistance = 0.08f;
+            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 0.32f), new Keyframe(1f, 0f));
+            trail.sharedMaterial = TrailMaterial();
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            trail.emitting = false;
+
             var wc = go.AddComponent<WandererController>();
             wc.Configure(visual);
+            appearance = go.AddComponent<WandererAppearance>();
+            appearance.Configure(body.GetComponent<Renderer>(), head, trail, m.PortalAccent);
             return wc;
+        }
+
+        private static Material TrailMaterial()
+        {
+            string path = $"{MAT_DIR}/M_Nexus_Trail.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Sprites/Default"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            return mat;
         }
 
         private static NexusCamera BuildCamera(Transform target)
@@ -361,8 +533,8 @@ namespace MultiverseArcade.EditorTools
         #endregion
 
         #region UI
-        private static void BuildUI(out NexusHUD hud, out QuickJumpMenu quickJump, out CanvasGroup titleGroup,
-            out CanvasGroup escGroup, out Button resume, out Button quit, out RewardPanel rewardPanel, out Image flash)
+        private static void BuildUI(CosmeticCatalog catalog, out NexusHUD hud, out QuickJumpMenu quickJump, out CanvasGroup titleGroup,
+            out TerminalUI terminal, out PrizeCounterUI prizeCounter, out RewardPanel rewardPanel, out Image flash)
         {
             var canvasGo = new GameObject("NexusCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
@@ -389,7 +561,7 @@ namespace MultiverseArcade.EditorTools
             Stretch(toast.rectTransform, Vector2.zero, Vector2.zero);
             toastGroup.alpha = 0f;
 
-            var hint = MakeText("ControlsHint", hudGo.transform, "WASD  Gerak      E  Masuk portal      Tab  Quick Jump      Esc  Menu", 20, Hex("8A8496"), TextAlignmentOptions.BottomLeft);
+            var hint = MakeText("ControlsHint", hudGo.transform, "WASD  Gerak      E  Interaksi      Tab  Quick Jump      Esc  Terminal", 20, Hex("8A8496"), TextAlignmentOptions.BottomLeft);
             Anchor(hint.rectTransform, new Vector2(0f, 0f), new Vector2(48f, 36f), new Vector2(1100f, 40f));
 
             hud = hudGo.AddComponent<NexusHUD>();
@@ -411,13 +583,8 @@ namespace MultiverseArcade.EditorTools
             quickJump = qjGroup.gameObject.AddComponent<QuickJumpMenu>();
             quickJump.Configure(qjGroup, buttons, labels);
 
-            // --- Esc menu ---
-            escGroup = Group("EscMenu", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.035f, 0.027f, 0.055f, 0.8f));
-            Stretch((RectTransform)escGroup.transform, Vector2.zero, Vector2.zero);
-            var escTitle = MakeText("Title", escGroup.transform, "Nexus", 44, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
-            Anchor(escTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(500f, 70f));
-            resume = MakeButton("Resume", escGroup.transform, new Vector2(0f, 30f), new Vector2(360f, 72f), out _, "Lanjut", 28);
-            quit = MakeButton("Quit", escGroup.transform, new Vector2(0f, -60f), new Vector2(360f, 72f), out _, "Keluar", 28);
+            terminal = BuildTerminal(root);
+            prizeCounter = BuildPrizeCounter(root, catalog);
 
             // --- Title ---
             titleGroup = Group("Title", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0f));
@@ -467,6 +634,135 @@ namespace MultiverseArcade.EditorTools
             flash.raycastTarget = false;
             flash.enabled = false;
             flashGo.transform.SetAsLastSibling();
+        }
+
+        // Kartu tengah di atas scrim layar penuh; dipakai Terminal dan Prize Counter.
+        private static CanvasGroup Overlay(string name, Transform root, Vector2 cardSize, out RectTransform card)
+        {
+            var group = Group(name, root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.015f, 0.035f, 0.6f));
+            Stretch((RectTransform)group.transform, Vector2.zero, Vector2.zero);
+            card = UIRect("Card", group.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Anchor(card, new Vector2(0.5f, 0.5f), Vector2.zero, cardSize);
+            card.pivot = new Vector2(0.5f, 0.5f);
+            card.gameObject.AddComponent<Image>().color = new Color(0.055f, 0.043f, 0.086f, 0.97f);
+            var accent = UIRect("Accent", card, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -4f), Vector2.zero);
+            accent.gameObject.AddComponent<Image>().color = Gold;
+            return group;
+        }
+
+        private static TerminalUI BuildTerminal(Transform root)
+        {
+            var group = Overlay("Terminal", root, new Vector2(820f, 600f), out var card);
+            var title = MakeText("Title", card, "Terminal", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold);
+            Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(48f, -30f), new Vector2(400f, 56f));
+
+            var settingsTab = MakeButton("Tab_Settings", card, new Vector2(-150f, 200f), new Vector2(260f, 56f), out _, "Pengaturan", 24);
+            var creditsTab = MakeButton("Tab_Credits", card, new Vector2(150f, 200f), new Vector2(260f, 56f), out _, "Kredit", 24);
+
+            var settings = UIRect("SettingsPage", card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Anchor(settings, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(700f, 300f));
+            settings.pivot = new Vector2(0.5f, 0.5f);
+            var master = MakeSlider("Master", settings, "Volume utama", 90f);
+            var music = MakeSlider("Music", settings, "Musik", 30f);
+            var sfx = MakeSlider("SFX", settings, "Efek suara", -30f);
+            var quality = MakeButton("Quality", settings, new Vector2(0f, -110f), new Vector2(520f, 56f), out var qualityLabel, "", 22);
+
+            var credits = UIRect("CreditsPage", card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Anchor(credits, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(700f, 300f));
+            credits.pivot = new Vector2(0.5f, 0.5f);
+            var creditText = MakeText("Text", credits, CreditsText(), 22, Hex("CFC8DA"), TextAlignmentOptions.TopLeft);
+            Stretch(creditText.rectTransform, Vector2.zero, Vector2.zero);
+
+            var resume = MakeButton("Resume", card, new Vector2(-150f, -240f), new Vector2(260f, 60f), out _, "Lanjut", 26);
+            var quit = MakeButton("Quit", card, new Vector2(150f, -240f), new Vector2(260f, 60f), out _, "Keluar", 26);
+
+            var ui = group.gameObject.AddComponent<TerminalUI>();
+            ui.Configure(group, settingsTab, creditsTab, settings.gameObject, credits.gameObject,
+                master, music, sfx, quality, qualityLabel, resume, quit);
+            return ui;
+        }
+
+        private static string CreditsText() =>
+            "<color=#E8C77A>Multiverse Arcade</color>  oleh tim syafiq moh PM\n\n" +
+            "Syafiq  Lead, Nexus & Arena Clash 3D\n" +
+            "Jaya  Game 2      Prima  Game 3\n" +
+            "Brili  Game 4      Risa  Game 5\n\n" +
+            "<color=#8A8496>Aset: Kenney (CC0), audio prosedural (CC0), Liberation Sans (OFL).\n" +
+            "Rincian lisensi lengkap ada di Credits.md.</color>";
+
+        private static PrizeCounterUI BuildPrizeCounter(Transform root, CosmeticCatalog catalog)
+        {
+            var group = Overlay("PrizeCounter", root, new Vector2(1060f, 700f), out var card);
+            var title = MakeText("Title", card, "Prize Counter", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold);
+            Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(48f, -30f), new Vector2(500f, 56f));
+            var balance = MakeText("Balance", card, "", 30, Color.white, TextAlignmentOptions.Right);
+            Anchor(balance.rectTransform, new Vector2(1f, 1f), new Vector2(-48f, -36f), new Vector2(400f, 50f));
+
+            const int cols = 3;
+            var cards = new PrizeCounterUI.Card[catalog.items.Count];
+            for (int i = 0; i < cards.Length; i++)
+            {
+                int col = i % cols, row = i / cols;
+                Vector2 pos = new Vector2((col - 1) * 320f, 150f - row * 150f);
+                var btn = MakeButton($"Item_{i + 1}", card, pos, new Vector2(300f, 130f), out var nameLabel, "", 24);
+                nameLabel.alignment = TextAlignmentOptions.TopLeft;
+                Stretch(nameLabel.rectTransform, new Vector2(70f, 12f), new Vector2(-12f, -12f));
+
+                var frameImg = btn.gameObject.AddComponent<Outline>();
+                frameImg.effectDistance = new Vector2(3f, -3f);
+                frameImg.enabled = false;
+
+                var swatch = UIRect("Swatch", btn.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+                Anchor(swatch, new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(40f, 40f));
+                swatch.pivot = new Vector2(0f, 0.5f);
+                var swatchImg = swatch.gameObject.AddComponent<Image>();
+                swatchImg.raycastTarget = false;
+
+                var status = MakeText("Status", btn.transform, "", 20, Color.white, TextAlignmentOptions.BottomLeft);
+                Stretch(status.rectTransform, new Vector2(70f, 12f), new Vector2(-12f, -12f));
+
+                cards[i] = new PrizeCounterUI.Card { button = btn, swatch = swatchImg, frame = frameImg, name = nameLabel, status = status };
+            }
+
+            var message = MakeText("Message", card, "", 24, Gold, TextAlignmentOptions.Center);
+            Anchor(message.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(900f, 40f));
+            var hint = MakeText("Hint", card, "Klik item untuk membeli, memakai, atau melepas.     Esc  Tutup", 20, Hex("8A8496"), TextAlignmentOptions.Center);
+            Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(900f, 34f));
+
+            var ui = group.gameObject.AddComponent<PrizeCounterUI>();
+            ui.Configure(group, cards, balance, message);
+            return ui;
+        }
+
+        private static Slider MakeSlider(string name, Transform parent, string label, float y)
+        {
+            var text = MakeText($"{name}_Label", parent, label, 24, Hex("CFC8DA"), TextAlignmentOptions.Left);
+            Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-330f, y), new Vector2(220f, 40f));
+            text.rectTransform.pivot = new Vector2(0f, 0.5f);
+
+            var go = new GameObject(name, typeof(RectTransform), typeof(Slider));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            Anchor(rt, new Vector2(0.5f, 0.5f), new Vector2(90f, y), new Vector2(420f, 20f));
+            rt.pivot = new Vector2(0.5f, 0.5f);
+
+            var bg = UIRect("Background", rt, new Vector2(0f, 0.35f), new Vector2(1f, 0.65f), Vector2.zero, Vector2.zero);
+            bg.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.1f);
+            var fillArea = UIRect("Fill Area", rt, new Vector2(0f, 0.35f), new Vector2(1f, 0.65f), Vector2.zero, Vector2.zero);
+            var fill = UIRect("Fill", fillArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            fill.gameObject.AddComponent<Image>().color = Gold;
+            var handleArea = UIRect("Handle Slide Area", rt, Vector2.zero, Vector2.one, new Vector2(10f, 0f), new Vector2(-10f, 0f));
+            var handle = UIRect("Handle", handleArea, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(-10f, -2f), new Vector2(10f, 2f));
+            var handleImg = handle.gameObject.AddComponent<Image>();
+            handleImg.color = Color.white;
+
+            var slider = go.GetComponent<Slider>();
+            slider.fillRect = fill;
+            slider.handleRect = handle;
+            slider.targetGraphic = handleImg;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            return slider;
         }
 
         private static Volume BuildVolumes()

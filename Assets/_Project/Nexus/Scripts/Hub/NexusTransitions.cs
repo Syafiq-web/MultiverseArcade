@@ -21,6 +21,7 @@ namespace MultiverseArcade.Nexus.Hub
         [SerializeField] private Transform _coreCrystal;
         [SerializeField] private RewardPanel _rewardPanel;
         [SerializeField] private NexusHUD _hud;
+        [SerializeField] private NexusRestoration _restoration;
 
         [Header("Portal Dive")]
         [SerializeField] private float _diveDuration = 0.8f;
@@ -37,8 +38,9 @@ namespace MultiverseArcade.Nexus.Hub
         public RewardPanel RewardPanel => _rewardPanel;
 
         public void Configure(NexusCamera cam, WandererController wanderer, Image flash, Volume diveVolume,
-            Transform coreCrystal, RewardPanel rewardPanel, NexusHUD hud)
+            Transform coreCrystal, RewardPanel rewardPanel, NexusHUD hud, NexusRestoration restoration)
         {
+            _restoration = restoration;
             _camera = cam;
             _wanderer = wanderer;
             _flash = flash;
@@ -152,6 +154,7 @@ namespace MultiverseArcade.Nexus.Hub
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
 
             _camera.SetFramingTarget(_coreCrystal, 0.75f);
+            if (_restoration != null) _restoration.SetLevel(level, instant: false);
             Vector3 baseScale = _coreCrystal.localScale;
             yield return Animate(_coreGlanceSeconds, k =>
             {

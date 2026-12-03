@@ -20,7 +20,7 @@ namespace MultiverseArcade.Tests
     {
         private static string Dir => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "NexusShots", "runtime"));
 
-        [UnityTest, Timeout(120000)]
+        [UnityTest, Timeout(240000)]
         public IEnumerator CaptureTransitionFrames()
         {
             SaveManager.FileNameOverride = "multiverse_save_capture.json";
@@ -56,6 +56,39 @@ namespace MultiverseArcade.Tests
 
             yield return Seconds(1.9f);
             yield return Capture("5_reward.png");
+            yield return Idle();
+
+            // Restorasi: 15 Sigil sekaligus -> kembali dari game memutar lirikan Core level 0 -> 4.
+            var data = SaveManager.Instance.Data;
+            foreach (var id in new[] { "syafiq", "jaya", "prima", "brili", "risa" }) data.RaiseSigilTier(id, 3);
+            data.shards = 2000;
+            NexusFlow.Instance.EnterPortal("syafiq");
+            yield return Until(() => GameManager.Instance.CurrentState == AppState.InGame);
+            yield return Seconds(0.5f);
+            GameManager.Instance.GoToNexus();
+            yield return Until(() => NexusFlow.Instance != null && GameManager.Instance.CurrentState == AppState.Nexus);
+            yield return Seconds(1.3f);
+            yield return Capture("6_restoration_glance.png");
+            yield return Idle();
+            yield return Seconds(1f);
+            yield return Capture("7_restored.png");
+
+            var flow = NexusFlow.Instance;
+            flow.OpenPrizeCounter();
+            flow.PrizeCounter.Activate("body_tide");
+            flow.PrizeCounter.Activate("trail_spark");
+            flow.PrizeCounter.Activate("head_crown");
+            yield return Seconds(0.4f);
+            yield return Capture("8_prize_counter.png");
+
+            flow.CloseAllPanels();
+            yield return Seconds(0.5f);
+            yield return Capture("9_cosmetics.png");
+
+            flow.OpenTerminal();
+            yield return Seconds(0.4f);
+            yield return Capture("10_terminal.png");
+            flow.CloseAllPanels();
 
             SaveManager.FileNameOverride = null;
         }
@@ -95,6 +128,15 @@ namespace MultiverseArcade.Tests
             Object.Destroy(tex);
 
             foreach (var c in changed) c.renderMode = RenderMode.ScreenSpaceOverlay;
+        }
+
+        private static IEnumerator Idle()
+        {
+            yield return Until(() =>
+            {
+                NexusFlow.Instance.DismissRewardPanel();
+                return !NexusFlow.Instance.IsBusy;
+            });
         }
 
         private static IEnumerator Seconds(float s)

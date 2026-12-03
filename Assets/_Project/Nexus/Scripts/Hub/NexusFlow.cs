@@ -2,13 +2,12 @@ using MultiverseArcade.Core;
 using MultiverseArcade.Nexus.Meta;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace MultiverseArcade.Nexus.Hub
 {
     /// <summary>
-    /// Alur scene Nexus (GDD v3.0 bagian 3): Title -> jelajah -> masuk portal, dan kembali dari game
-    /// di depan portal asal. Menu Esc sementara (Lanjut/Keluar) sampai Terminal hadir di M4.
+    /// Alur scene Nexus (GDD v3.0 bagian 3): Title -> jelajah -> portal / kiosk, dan kembali dari game
+    /// di depan portal asal. Esc membuka Terminal (Settings, Credits, Keluar).
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public class NexusFlow : MonoBehaviour
@@ -19,48 +18,61 @@ namespace MultiverseArcade.Nexus.Hub
         [SerializeField] private NexusCamera _camera;
         [SerializeField] private Transform _spawnPad;
         [SerializeField] private Portal[] _portals;
+        [SerializeField] private NexusKiosk[] _kiosks;
         [SerializeField] private NexusHUD _hud;
         [SerializeField] private QuickJumpMenu _quickJump;
         [SerializeField] private CanvasGroup _titleGroup;
-        [SerializeField] private CanvasGroup _escMenu;
-        [SerializeField] private Button _resumeButton;
-        [SerializeField] private Button _quitButton;
+        [SerializeField] private TerminalUI _terminal;
+        [SerializeField] private PrizeCounterUI _prizeCounter;
         [SerializeField] private NexusTransitions _transitions;
+        [SerializeField] private NexusRestoration _restoration;
+        [SerializeField] private WandererAppearance _appearance;
+        [SerializeField] private CosmeticCatalog _catalog;
         [SerializeField] private float _interactRadius = 3f;
 
         // Saat scene Nexus dibuka langsung di Editor (tanpa Bootstrap), title tetap tampil sekali.
         private static bool s_titleShownWithoutManager;
 
-        private Portal _nearest;
-        private bool _escOpen;
+        private Portal _nearestPortal;
+        private NexusKiosk _nearestKiosk;
 
         public bool InTitle { get; private set; }
         public bool IsEntering { get; private set; }
         /// <summary>Sinematik (Dive/Return/panel hadiah) sedang berjalan; input jelajah nonaktif.</summary>
         public bool IsBusy => IsEntering || (_transitions != null && _transitions.IsPlaying);
+        /// <summary>Ada panel yang menutupi jelajah (Quick Jump, Terminal, Prize Counter).</summary>
+        public bool PanelOpen => _quickJump.IsOpen || _terminal.IsOpen || _prizeCounter.IsOpen;
 
-        public void DismissRewardPanel()
-        {
-            if (_transitions != null && _transitions.RewardPanel != null) _transitions.RewardPanel.Dismiss();
-        }
         public WandererController Wanderer => _wanderer;
         public Portal[] Portals => _portals;
+        public PrizeCounterUI PrizeCounter => _prizeCounter;
+        public TerminalUI Terminal => _terminal;
+        public WandererAppearance Appearance => _appearance;
+        public NexusRestoration Restoration => _restoration;
 
-        public void Configure(WandererController wanderer, NexusCamera cam, Transform spawnPad, Portal[] portals,
-            NexusHUD hud, QuickJumpMenu quickJump, CanvasGroup titleGroup, CanvasGroup escMenu, Button resume, Button quit,
-            NexusTransitions transitions)
+        public void Configure(WandererController wanderer, NexusCamera cam, Transform spawnPad, Portal[] portals, NexusKiosk[] kiosks,
+            NexusHUD hud, QuickJumpMenu quickJump, CanvasGroup titleGroup, TerminalUI terminal, PrizeCounterUI prizeCounter,
+            NexusTransitions transitions, NexusRestoration restoration, WandererAppearance appearance, CosmeticCatalog catalog)
         {
-            _transitions = transitions;
             _wanderer = wanderer;
             _camera = cam;
             _spawnPad = spawnPad;
             _portals = portals;
+            _kiosks = kiosks;
             _hud = hud;
             _quickJump = quickJump;
             _titleGroup = titleGroup;
-            _escMenu = escMenu;
-            _resumeButton = resume;
-            _quitButton = quit;
+            _terminal = terminal;
+            _prizeCounter = prizeCounter;
+            _transitions = transitions;
+            _restoration = restoration;
+            _appearance = appearance;
+            _catalog = catalog;
+        }
+
+        public void DismissRewardPanel()
+        {
+            if (_transitions != null && _transitions.RewardPanel != null) _transitions.RewardPanel.Dismiss();
         }
 
         private void Awake()
@@ -72,7 +84,6 @@ namespace MultiverseArcade.Nexus.Hub
             _camera.TitleMode = InTitle;
             _wanderer.InputLocked = InTitle;
             _titleGroup.alpha = InTitle ? 1f : 0f;
-            SetEscMenu(false);
         }
 
         private void OnDestroy()
@@ -89,15 +100,22 @@ namespace MultiverseArcade.Nexus.Hub
             foreach (var p in _portals) p.Refresh(resonating, save);
 
             _quickJump.Bind(_portals, p => EnterPortal(p));
-            _resumeButton.onClick.AddListener(() => SetEscMenu(false));
-            _quitButton.onClick.AddListener(Quit);
+            _prizeCounter.Bind(_catalog, OnCosmeticsChanged);
 
             RewardReceipt? receipt = MetaProgression.Instance != null ? MetaProgression.Instance.ConsumePendingReceipt() : null;
             Portal origin = InTitle ? null : FindPortal(GameManager.Instance != null ? GameManager.Instance.LastExitedGameId : null);
 
+            InitRestoration(save, returning: origin != null);
+            if (save != null && WalletService.GrantEarnedExclusives(save, _catalog))
+            {
+                SaveManager.Instance.Save();
+                _hud.ShowToast("Nexus Warden terbuka di Prize Counter", 4f);
+            }
+            _appearance.Apply(save, _catalog);
+
             if (origin != null && _transitions != null)
             {
-                // Kembali dari game: Return Sequence menangani posisi, flash, dan panel hadiah.
+                // Kembali dari game: Return Sequence menangani posisi, flash, Restorasi, dan panel hadiah.
                 StartCoroutine(_transitions.Return(origin, receipt, save, null));
                 return;
             }
@@ -105,6 +123,26 @@ namespace MultiverseArcade.Nexus.Hub
             _wanderer.Teleport(_spawnPad.position, _spawnPad.rotation);
             _camera.SnapToTarget();
             _hud.SetShards(save != null ? save.shards : 0);
+        }
+
+        // Kenaikan level yang belum "dilihat" diputar sebagai momen di Return Sequence;
+        // selain itu (mis. setelah restart aplikasi) level langsung diterapkan tanpa animasi.
+        private void InitRestoration(SaveData save, bool returning)
+        {
+            if (_restoration == null) return;
+            int actual = save != null ? RestorationRules.LevelFor(save.TotalSigils()) : 0;
+            int seen = save != null ? save.restorationLevelSeen : 0;
+            if (returning)
+            {
+                _restoration.SetLevel(seen, true);
+                return;
+            }
+            _restoration.SetLevel(actual, true);
+            if (save != null && actual > seen)
+            {
+                save.restorationLevelSeen = actual;
+                SaveManager.Instance.Save();
+            }
         }
 
         private void Update()
@@ -123,17 +161,22 @@ namespace MultiverseArcade.Nexus.Hub
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (_quickJump.IsOpen) _quickJump.SetOpen(false);
-                else SetEscMenu(!_escOpen);
+                if (PanelOpen) CloseAllPanels();
+                else OpenTerminal();
+            }
+            else if (Input.GetKeyDown(KeyCode.Tab) && !_terminal.IsOpen && !_prizeCounter.IsOpen)
+            {
+                _quickJump.SetOpen(!_quickJump.IsOpen);
             }
 
-            if (!_escOpen && Input.GetKeyDown(KeyCode.Tab)) _quickJump.SetOpen(!_quickJump.IsOpen);
+            _wanderer.InputLocked = PanelOpen;
+            UpdateNearest();
 
-            _wanderer.InputLocked = _escOpen || _quickJump.IsOpen;
-            UpdateNearestPortal();
-
-            if (_nearest != null && !_wanderer.InputLocked && Input.GetKeyDown(KeyCode.E))
-                EnterPortal(_nearest);
+            if (!PanelOpen && Input.GetKeyDown(KeyCode.E))
+            {
+                if (_nearestPortal != null) EnterPortal(_nearestPortal);
+                else if (_nearestKiosk != null) UseKiosk(_nearestKiosk);
+            }
         }
 
         private void LateUpdate()
@@ -156,11 +199,43 @@ namespace MultiverseArcade.Nexus.Hub
             _wanderer.InputLocked = false;
         }
 
+        public void OpenTerminal(TerminalUI.Tab tab = TerminalUI.Tab.Settings)
+        {
+            CloseAllPanels();
+            _terminal.SetOpen(true, tab);
+        }
+
+        public void OpenPrizeCounter()
+        {
+            CloseAllPanels();
+            _prizeCounter.SetOpen(true);
+        }
+
+        public void CloseAllPanels()
+        {
+            if (_quickJump.IsOpen) _quickJump.SetOpen(false);
+            if (_terminal.IsOpen) _terminal.SetOpen(false);
+            if (_prizeCounter.IsOpen) _prizeCounter.SetOpen(false);
+        }
+
+        private void UseKiosk(NexusKiosk kiosk)
+        {
+            if (kiosk.Type == KioskType.PrizeCounter) OpenPrizeCounter();
+            else OpenTerminal();
+        }
+
+        private void OnCosmeticsChanged()
+        {
+            SaveData save = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+            _appearance.Apply(save, _catalog);
+            _hud.SetShards(save != null ? save.shards : 0);
+        }
+
         public bool EnterPortal(string gameId)
         {
-            foreach (var p in _portals)
-                if (string.Equals(p.GameId, gameId, System.StringComparison.OrdinalIgnoreCase)) return EnterPortal(p);
-            return false;
+            Portal p = FindPortal(gameId);
+            return p != null && EnterPortal(p);
         }
 
         public bool EnterPortal(Portal portal)
@@ -174,7 +249,7 @@ namespace MultiverseArcade.Nexus.Hub
 
             IsEntering = true;
             _wanderer.InputLocked = true;
-            _quickJump.SetOpen(false);
+            CloseAllPanels();
             _hud.SetPrompt(null);
 
             if (_transitions != null) StartCoroutine(_transitions.Dive(portal, () => LoadGame(portal)));
@@ -188,25 +263,37 @@ namespace MultiverseArcade.Nexus.Hub
             else SceneManager.LoadScene(portal.Info.sceneName);
         }
 
-        private void UpdateNearestPortal()
+        private void UpdateNearest()
         {
-            Portal nearest = null;
-            float best = float.MaxValue;
-            Vector3 pos = _wanderer.transform.position;
+            Vector3 pos = Flat(_wanderer.transform.position);
 
+            Portal portal = null;
+            float best = float.MaxValue;
             foreach (var p in _portals)
             {
-                float d = Vector3.Distance(Flat(pos), Flat(p.transform.position));
+                float d = Vector3.Distance(pos, Flat(p.transform.position));
                 p.SetPlayerDistance(d);
-                if (d < _interactRadius && d < best) { best = d; nearest = p; }
+                if (d < _interactRadius && d < best) { best = d; portal = p; }
             }
 
-            _nearest = nearest;
-            _camera.SetFramingTarget(nearest != null ? nearest.transform : null);
+            NexusKiosk kiosk = null;
+            foreach (var k in _kiosks)
+            {
+                float d = Vector3.Distance(pos, Flat(k.transform.position));
+                if (d < k.Radius && d < best) { best = d; kiosk = k; portal = null; }
+            }
 
-            if (nearest == null || _wanderer.InputLocked) _hud.SetPrompt(null);
-            else if (nearest.CanEnter) _hud.SetPrompt($"<color=#E8C77A>[E]</color>  Masuk ke {nearest.Info.displayName}");
-            else _hud.SetPrompt($"{nearest.Info.displayName}  <color=#8A8496>Sealed</color>");
+            _nearestPortal = portal;
+            _nearestKiosk = kiosk;
+            _camera.SetFramingTarget(portal != null ? portal.transform : null);
+
+            if (PanelOpen) _hud.SetPrompt(null);
+            else if (portal != null)
+                _hud.SetPrompt(portal.CanEnter
+                    ? $"<color=#E8C77A>[E]</color>  Masuk ke {portal.Info.displayName}"
+                    : $"{portal.Info.displayName}  <color=#8A8496>Sealed</color>");
+            else if (kiosk != null) _hud.SetPrompt($"<color=#E8C77A>[E]</color>  {kiosk.Label}");
+            else _hud.SetPrompt(null);
         }
 
         private Portal FindPortal(string gameId)
@@ -225,21 +312,6 @@ namespace MultiverseArcade.Nexus.Hub
             var ids = new System.Collections.Generic.List<string>();
             foreach (var p in _portals) if (p.Info != null && p.Info.isEnabled) ids.Add(p.Info.id);
             return ResonanceService.Pick(System.DateTime.Now.Date, ids);
-        }
-
-        private void SetEscMenu(bool open)
-        {
-            _escOpen = open;
-            if (_escMenu == null) return;
-            _escMenu.alpha = open ? 1f : 0f;
-            _escMenu.interactable = open;
-            _escMenu.blocksRaycasts = open;
-        }
-
-        private void Quit()
-        {
-            if (GameManager.Instance != null) GameManager.Instance.QuitApplication();
-            else Application.Quit();
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

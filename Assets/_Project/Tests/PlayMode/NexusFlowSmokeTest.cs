@@ -95,6 +95,23 @@ namespace MultiverseArcade.Tests
             float dist = Vector3.Distance(back.Wanderer.transform.position, origin.SpawnPoint.position);
             Assert.Less(dist, 0.5f, $"Wanderer harus mendarat di depan portal asal (jarak {dist:F2})");
             Assert.AreEqual(SaveManager.Instance.Data.shards, receipt.Value.shardsAfter);
+
+            // M4: Prize Counter membeli + memakai, penampilan Wanderer ikut berubah; Terminal terbuka.
+            Assert.AreEqual(0, back.Restoration.Level, "Save baru = Restorasi level 0");
+            SaveManager.Instance.Data.shards = 1000;
+            back.OpenPrizeCounter();
+            Assert.IsTrue(back.PrizeCounter.IsOpen);
+            back.PrizeCounter.Activate("head_crown");
+            Assert.Contains("head_crown", SaveManager.Instance.Data.unlockedCosmetics);
+            Assert.Contains("head_crown", SaveManager.Instance.Data.equippedCosmetics);
+            Assert.AreEqual(600, SaveManager.Instance.Data.shards);
+            Assert.AreEqual(Nexus.Meta.HeadgearShape.Crown, back.Appearance.CurrentHeadgear);
+
+            back.OpenTerminal();
+            Assert.IsTrue(back.Terminal.IsOpen);
+            Assert.IsFalse(back.PrizeCounter.IsOpen, "Hanya satu panel terbuka");
+            back.CloseAllPanels();
+            Assert.IsFalse(back.PanelOpen);
         }
 
         /// <summary>Gate M3 (GDD v3.0 bagian 9): pindah game 20x tanpa error, tanpa duplikasi manager.</summary>
