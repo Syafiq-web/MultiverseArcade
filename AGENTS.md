@@ -95,7 +95,7 @@ $U = "C:\Program Files\Unity\Hub\Editor\2022.3.62f3\Editor\Unity.exe"; $P = (Get
 Setelah PlayMode, **wajib** kembalikan pengaturan yang diubah test runner (ditulis tanpa BOM; `Set-Content` di PowerShell 5.1 menambah BOM ke file Unity):
 
 ```powershell
-$f = Resolve-Path ProjectSettings\ProjectSettings.asset; [IO.File]::WriteAllText($f, ((Get-Content $f -Raw) -replace '(?m)^  runInBackground: 1(?)$', '  runInBackground: 0$1'))
+$f = Resolve-Path ProjectSettings\ProjectSettings.asset; [IO.File]::WriteAllText($f, ((Get-Content $f -Raw) -replace '(?m)^  runInBackground: 1(\r?)$', '  runInBackground: 0$1'))
 ```
 
 Kriteria lulus:
