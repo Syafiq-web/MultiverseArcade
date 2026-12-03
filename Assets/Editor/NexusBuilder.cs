@@ -85,6 +85,7 @@ namespace MultiverseArcade.EditorTools
             Transform coreCrystal = BuildPlatform(mats);
             Transform spawnPad = BuildSpawnPad(mats);
             Portal[] portals = BuildPortals(registry, mats);
+            BuildSky();
             var kiosks = new[]
             {
                 BuildKiosk("PrizeCounter", "Prize Counter", KioskType.PrizeCounter, new Vector3(-8f, 0f, -7.5f), mats),
@@ -456,6 +457,181 @@ namespace MultiverseArcade.EditorTools
             mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.35f));
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static void BuildSky()
+        {
+            var root = new GameObject("Sky").transform;
+
+            var dotTex = EnsureSoftDotTexture($"{TEX_DIR}/T_Nexus_StarDot.png");
+            var nebulaTex = EnsureNebulaNoiseTexture($"{TEX_DIR}/T_Nexus_NebulaNoise.png");
+
+            // Starfield statis: tidak bergerak, maks 150 partikel di cangkang bola radius 45-70 u.
+            var starGo = new GameObject("Starfield");
+            starGo.transform.SetParent(root, false);
+            var ps = starGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.maxParticles = 150;
+            main.loop = false;
+            main.duration = 1f;
+            main.startLifetime = 100000f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.18f);
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.playOnAwake = true;
+
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(Hex("DCE8FF"), 0f),
+                    new GradientColorKey(Hex("FFFFFF"), 0.8f),
+                    new GradientColorKey(Gold, 1f)
+                },
+                new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0.95f, 1f) }
+            );
+            main.startColor = new ParticleSystem.MinMaxGradient(grad);
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 150) });
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 70f;
+            shape.radiusThickness = (70f - 45f) / 70f;
+
+            // Kedip pelan lewat ukuran saja; positionAmount = 0 agar bintang tetap diam.
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.positionAmount = 0f;
+            noise.sizeAmount = 0.3f;
+            noise.frequency = 0.4f;
+
+            var psRenderer = starGo.GetComponent<ParticleSystemRenderer>();
+            psRenderer.sharedMaterial = ParticleAdditiveMaterial($"{ART_MAT_DIR}/M_Nexus_Star.mat", dotTex, Color.white);
+            psRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            psRenderer.receiveShadows = false;
+
+            // Dua lapis nebula tipis di luar radius 35 u, di belakang aurora Restorasi.
+            CreateNebulaQuad("Nebula_Purple", root, new Vector3(-22f, 16f, 38f), new Vector2(60f, 38f),
+                NebulaMaterial($"{ART_MAT_DIR}/M_Nexus_Nebula_0.mat", Hex("3A2A6A"), 0.20f, nebulaTex));
+            CreateNebulaQuad("Nebula_DeepBlue", root, new Vector3(26f, 18f, 40f), new Vector2(66f, 42f),
+                NebulaMaterial($"{ART_MAT_DIR}/M_Nexus_Nebula_1.mat", Hex("1E2A55"), 0.22f, nebulaTex));
+        }
+
+        private static void CreateNebulaQuad(string name, Transform parent, Vector3 pos, Vector2 size, Material mat)
+        {
+            var q = Prim(PrimitiveType.Quad, name, parent, pos, new Vector3(size.x, size.y, 1f), mat);
+            q.transform.rotation = Quaternion.LookRotation(pos.normalized);
+            NoCollider(q);
+        }
+
+        private static Material NebulaMaterial(string path, Color color, float alpha, Texture2D tex)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.One);
+            mat.SetInt("_ZWrite", 0);
+            mat.SetFloat("_Cull", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, alpha));
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material ParticleAdditiveMaterial(string path, Texture2D tex, Color color)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 2f);
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.One);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", color);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Texture2D EnsureSoftDotTexture(string path)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                const int size = 64;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                float half = (size - 1) * 0.5f;
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = (x - half) / half;
+                        float dy = (y - half) / half;
+                        float d = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                        float a = d * d;
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            return EnsureTexture(path, false);
+        }
+
+        private static Texture2D EnsureNebulaNoiseTexture(string path)
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                const int size = 256;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                float half = (size - 1) * 0.5f;
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = x / (float)size;
+                        float v = y / (float)size;
+                        float n = 0.55f * Mathf.PerlinNoise(u * 3.2f + 1.7f, v * 3.2f + 4.1f)
+                                + 0.30f * Mathf.PerlinNoise(u * 6.4f + 8.3f, v * 6.4f + 2.9f)
+                                + 0.15f * Mathf.PerlinNoise(u * 12.8f + 5.1f, v * 12.8f + 9.4f);
+                        float dx = (x - half) / half;
+                        float dy = (y - half) / half;
+                        float falloff = Mathf.SmoothStep(1f, 0.15f, Mathf.Sqrt(dx * dx + dy * dy));
+                        float a = Mathf.Clamp01(n * falloff);
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            return EnsureTexture(path, false);
         }
 
         private static WandererController BuildWanderer(Transform spawnPad, Mats m, out WandererAppearance appearance)
