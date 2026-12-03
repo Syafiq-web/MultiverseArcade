@@ -507,6 +507,12 @@ namespace MultiverseArcade.EditorTools
             return mat;
         }
 
+        private static float EdgeFade(float edge0, float edge1, float x)
+        {
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
         private static Texture2D EnsureAuroraVeilTexture(string path)
         {
             if (!File.Exists(path))
@@ -518,11 +524,11 @@ namespace MultiverseArcade.EditorTools
                 {
                     float v = y / (float)(size - 1);
                     // Tirai aurora: alpha 0 di tepi bawah & atas, puncak di tengah bawah (v ~ 0.28).
-                    float fadeV = Mathf.SmoothStep(0f, 0.22f, v) * Mathf.SmoothStep(1f, 0.35f, v);
+                    float fadeV = EdgeFade(0f, 0.20f, v) * EdgeFade(1f, 0.35f, v);
                     for (int x = 0; x < size; x++)
                     {
                         float u = x / (float)(size - 1);
-                        float fadeU = Mathf.SmoothStep(0f, 0.28f, u) * Mathf.SmoothStep(1f, 0.72f, u);
+                        float fadeU = EdgeFade(0f, 0.25f, u) * EdgeFade(1f, 0.75f, u);
                         float curtain = 0.6f + 0.4f * Mathf.PerlinNoise(u * 4.5f + 2.3f, v * 1.4f + 5.7f);
                         float a = Mathf.Clamp01(fadeU * fadeV * curtain);
                         tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
@@ -698,7 +704,7 @@ namespace MultiverseArcade.EditorTools
                                 + 0.15f * Mathf.PerlinNoise(u * 12.8f + 5.1f, v * 12.8f + 9.4f);
                         float dx = (x - half) / half;
                         float dy = (y - half) / half;
-                        float falloff = Mathf.SmoothStep(1f, 0.15f, Mathf.Sqrt(dx * dx + dy * dy));
+                        float falloff = EdgeFade(1f, 0.15f, Mathf.Sqrt(dx * dx + dy * dy));
                         float a = Mathf.Clamp01(n * falloff);
                         tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
                     }
@@ -818,10 +824,10 @@ namespace MultiverseArcade.EditorTools
             string ctrlPath = $"{WANDERER_DIR}/WandererAnimator.controller";
 
             var charImp = AssetImporter.GetAtPath(charPath) as ModelImporter;
-            if (charImp != null && (charImp.animationType != ModelImporterAnimationType.Generic ||
+            if (charImp != null && (charImp.animationType != ModelImporterAnimationType.Human ||
                                     charImp.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel))
             {
-                charImp.animationType = ModelImporterAnimationType.Generic;
+                charImp.animationType = ModelImporterAnimationType.Human;
                 charImp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 charImp.SaveAndReimport();
             }
@@ -863,9 +869,9 @@ namespace MultiverseArcade.EditorTools
             if (imp != null)
             {
                 bool dirty = false;
-                if (imp.animationType != ModelImporterAnimationType.Generic)
+                if (imp.animationType != ModelImporterAnimationType.Human)
                 {
-                    imp.animationType = ModelImporterAnimationType.Generic;
+                    imp.animationType = ModelImporterAnimationType.Human;
                     dirty = true;
                 }
                 if (imp.avatarSetup != ModelImporterAvatarSetup.CopyFromOther)
