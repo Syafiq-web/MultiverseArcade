@@ -62,7 +62,12 @@ namespace MultiverseArcade.Core
             if (_musicSource != null) _musicSource.pitch = Mathf.Clamp(pitch, 0.1f, 3f);
         }
 
-        private void HandleSceneLoadCompleted(string sceneName) => SetMusicPitch(1f);
+        private void HandleSceneLoadCompleted(string sceneName)
+        {
+            SetMusicPitch(1f);
+            // Keluar atau mengulang dari menu jeda tidak memicu OnGameResumed; tanpa ini SFX tetap terjeda.
+            HandleGameResumed();
+        }
 
         private void InitializeSources()
         {

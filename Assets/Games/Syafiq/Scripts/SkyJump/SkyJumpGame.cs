@@ -42,7 +42,7 @@ namespace MultiverseArcade.Syafiq.SkyJump
         public static SkyJumpGame Instance { get; private set; }
 
         public string GameId => Id;
-        public bool CanPause => State == SkyJumpState.Playing;
+        public bool CanPause => State != SkyJumpState.GameOver;
         public SkyJumpState State { get; private set; }
         public int Crystals { get; private set; }
         public int Meters => Mathf.FloorToInt(_bestAltitude);

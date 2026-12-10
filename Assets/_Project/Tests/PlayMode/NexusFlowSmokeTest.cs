@@ -114,6 +114,57 @@ namespace MultiverseArcade.Tests
             Assert.IsFalse(back.PanelOpen);
         }
 
+        /// <summary>Pindah game tanpa menyelesaikan ronde: setiap tombol menu jeda diuji lewat klik sungguhan.</summary>
+        [UnityTest]
+        public IEnumerator PauseMenu_ResumeRestartAndNexus()
+        {
+            if (NexusFlow.Instance == null)
+            {
+                SceneManager.LoadScene(SceneNames.Bootstrap);
+                yield return WaitFor(() => NexusFlow.Instance != null, "Nexus tidak termuat");
+            }
+            if (NexusFlow.Instance.InTitle) NexusFlow.Instance.DismissTitle();
+            yield return WaitUntilIdle(NexusFlow.Instance);
+            Assert.IsTrue(NexusFlow.Instance.EnterPortal("syafiq"));
+            yield return WaitFor(() => GameManager.Instance.CurrentState == AppState.InGame && SkyJumpGame.Instance != null, "Game tidak termuat");
+
+            // Bisa dijeda sejak hitung mundur.
+            Assert.AreEqual(SkyJumpState.Countdown, SkyJumpGame.Instance.State);
+            GameManager.Instance.PauseGame();
+            Assert.AreEqual(AppState.Paused, GameManager.Instance.CurrentState);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.AreEqual(3, PauseMenu().GetComponentsInChildren<UnityEngine.UI.Button>().Length);
+
+            Click("Resume");
+            Assert.AreEqual(AppState.InGame, GameManager.Instance.CurrentState);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsNull(PauseMenu());
+
+            yield return WaitFor(() => SkyJumpGame.Instance.State == SkyJumpState.Playing && SkyJumpGame.Instance.Score > 0, "Ronde tidak berjalan setelah lanjut");
+            var before = SkyJumpGame.Instance;
+            GameManager.Instance.PauseGame();
+            Click("Restart");
+            yield return WaitFor(() => SkyJumpGame.Instance != null && SkyJumpGame.Instance != before
+                                       && GameManager.Instance.CurrentState == AppState.InGame, "Game tidak diulang");
+            Assert.AreEqual(0, SkyJumpGame.Instance.Score);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsNull(PauseMenu());
+
+            GameManager.Instance.PauseGame();
+            Click("Nexus");
+            yield return WaitFor(() => NexusFlow.Instance != null && GameManager.Instance.CurrentState == AppState.Nexus, "Tidak kembali ke Nexus");
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsNull(PauseMenu());
+            yield return WaitUntilIdle(NexusFlow.Instance);
+        }
+
+        // Hanya menemukan menu yang sedang aktif.
+        private static MultiverseArcade.UI.GlobalPauseOverlay PauseMenu() =>
+            UnityEngine.Object.FindObjectOfType<MultiverseArcade.UI.GlobalPauseOverlay>();
+
+        private static void Click(string button) =>
+            Array.Find(PauseMenu().GetComponentsInChildren<UnityEngine.UI.Button>(), b => b.name == button).onClick.Invoke();
+
         /// <summary>Gate M3 (GDD v3.0 bagian 9): pindah game 20x tanpa error, tanpa duplikasi manager.</summary>
         [UnityTest, Timeout(400000)]
         public IEnumerator TwentyRoundTrips_NoErrorsNoLeaks()

@@ -1308,8 +1308,63 @@ namespace MultiverseArcade.EditorTools
                 EditorUtility.SetDirty(audioMgr);
             }
             StyleLoadingOverlay(managers.transform);
+            BuildPauseMenu(managers.transform);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        /// <summary>Hanya membangun ulang isi Bootstrap (menu jeda, loading), tanpa menyentuh scene Nexus.</summary>
+        public static void BuildBootstrapFromCommandLine()
+        {
+            try
+            {
+                WireBootstrap();
+                EditorApplication.Exit(0);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void BuildPauseMenu(Transform managers)
+        {
+            var overlay = managers.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "GlobalPauseOverlay");
+            if (overlay == null) throw new InvalidOperationException("GlobalPauseOverlay tidak ditemukan di Bootstrap.");
+            for (int i = overlay.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(overlay.GetChild(i).gameObject);
+
+            overlay.GetComponent<Image>().color = new Color(0.055f, 0.043f, 0.086f, 0.72f);
+            var group = overlay.GetComponent<CanvasGroup>();
+            if (group == null) group = overlay.gameObject.AddComponent<CanvasGroup>();
+
+            var middle = new Vector2(0.5f, 0.5f);
+            var card = UIRect("Card", overlay, middle, middle, Vector2.zero, Vector2.zero);
+            card.sizeDelta = new Vector2(520f, 470f);
+            card.gameObject.AddComponent<Image>().color = Hex("171222");
+            var line = UIRect("Accent", card, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -4f), Vector2.zero);
+            line.gameObject.AddComponent<Image>().color = Gold;
+
+            var title = MakeText("Title", card, "Jeda", 52, Color.white, TextAlignmentOptions.Center, FontStyles.Normal, EnsureDisplayFont());
+            Anchor(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(440f, 70f));
+
+            var size = new Vector2(400f, 72f);
+            var resume = MakeButton("Resume", card, new Vector2(0f, 60f), size, out _, "Lanjut", 28);
+            var restart = MakeButton("Restart", card, new Vector2(0f, -30f), size, out _, "Ulang dari awal", 28);
+            var nexus = MakeButton("Nexus", card, new Vector2(0f, -120f), size, out _, "Kembali ke Nexus", 28);
+            foreach (var b in new[] { resume, restart, nexus })
+            {
+                // Pilihan keyboard harus terlihat, tidak seperti tombol hub lain yang hanya dipakai dengan mouse.
+                var colors = b.colors;
+                colors.selectedColor = colors.highlightedColor;
+                b.colors = colors;
+            }
+            var hint = MakeText("Hint", card, "Esc untuk lanjut", 20, Hex("8A8496"), TextAlignmentOptions.Center);
+            Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(440f, 30f));
+
+            var menu = overlay.GetComponent<MultiverseArcade.UI.GlobalPauseOverlay>();
+            menu.Configure(group, card, resume, restart, nexus);
+            EditorUtility.SetDirty(menu);
         }
 
         // Overlay loading lama (teks cyan "LOADING...") diubah jadi terowongan dimensi (GDD v3.0 bagian 3.2 langkah 4).

@@ -45,6 +45,10 @@ namespace MultiverseArcade.Tests
 
             yield return Until(() => SkyJumpGame.Instance != null && SkyJumpGame.Instance.State == SkyJumpState.Playing);
             yield return Seconds(1f);
+            GameManager.Instance.PauseGame();
+            yield return Seconds(0.4f);
+            yield return Capture("3b_pause.png");
+            GameManager.Instance.ResumeGame();
             Debug.Log($"[Capture] scene={SceneManager.GetActiveScene().name} game={(SkyJumpGame.Instance != null)} state={GameManager.Instance.CurrentState}");
             Assert.IsNotNull(SkyJumpGame.Instance, "SkyJumpGame hilang sebelum FinishRun");
             SkyJumpGame.Instance.FinishRun();
