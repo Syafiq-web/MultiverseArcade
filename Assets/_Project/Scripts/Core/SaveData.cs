@@ -37,11 +37,12 @@ namespace MultiverseArcade.Core
     /// <summary>
     /// Struktur data penyimpanan terpusat berbasis JSON berversi.
     /// v1: GDD v2.0 bagian 2.2. v2: meta-layer GDD v3.0 bagian 7.2.
+    /// v3: game "syafiq" berganti dari Arena Clash ke Lompat Awan.
     /// </summary>
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
 
@@ -128,6 +129,16 @@ namespace MultiverseArcade.Core
             if (data.unlockedCosmetics == null) { data.unlockedCosmetics = new List<string>(); changed = true; }
             if (data.equippedCosmetics == null) { data.equippedCosmetics = new List<string>(); changed = true; }
 
+            // v2 -> v3: skala skor Arena Clash tidak sebanding dengan Lompat Awan, jadi rekor dan Sigil-nya mulai dari nol.
+            // Shards dan kosmetik yang sudah didapat tetap milik pemain.
+            if (data.version < 3)
+            {
+                data.highScores.RemoveAll(e => IsReplacedGame(e.gameId));
+                // Total Sigil bisa turun; level Restorasi yang pernah dilihat ikut diulang agar sinematiknya main lagi.
+                if (data.sigils.RemoveAll(e => IsReplacedGame(e.gameId)) > 0) data.restorationLevelSeen = 0;
+                changed = true;
+            }
+
             if (data.version != SaveData.CurrentVersion)
             {
                 data.version = SaveData.CurrentVersion;
@@ -135,5 +146,8 @@ namespace MultiverseArcade.Core
             }
             return changed;
         }
+
+        private static bool IsReplacedGame(string gameId) =>
+            string.Equals(gameId, "syafiq", StringComparison.OrdinalIgnoreCase);
     }
 }
