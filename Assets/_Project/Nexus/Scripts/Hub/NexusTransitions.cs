@@ -72,7 +72,7 @@ namespace MultiverseArcade.Nexus.Hub
                 NexusSfx.Play(NexusCue.Blink);
                 yield return Animate(0.14f, k => SetFlash(WithAlpha(theme, Ease.OutQuad(k) * 0.85f)));
                 _wanderer.Teleport(portal.SpawnPoint.position, Quaternion.LookRotation(Flat(-forward)));
-                _camera.SnapToTarget();
+                _camera.SnapToTarget(-forward);
                 yield return Animate(0.18f, k => SetFlash(WithAlpha(theme, (1f - Ease.OutQuad(k)) * 0.85f)));
             }
 
@@ -81,13 +81,14 @@ namespace MultiverseArcade.Nexus.Hub
             Vector3 walkFrom = _wanderer.transform.position;
             Vector3 walkTo = new Vector3(portal.transform.position.x, walkFrom.y, portal.transform.position.z);
             _wanderer.SetScripted(true);
-            _wanderer.transform.rotation = Quaternion.LookRotation(Flat(-forward));
+            Quaternion turnFrom = _wanderer.transform.rotation, turnTo = Quaternion.LookRotation(Flat(-forward));
             NexusSfx.Play(NexusCue.PortalDive);
 
             yield return Animate(_diveDuration, k =>
             {
                 _camera.SetOverride(camEnd, camEndRot, Ease.InCubic(k));
                 _wanderer.transform.position = Vector3.Lerp(walkFrom, walkTo, Ease.InQuad(Ease.Clamp01Range(k, 0f, 0.75f)));
+                _wanderer.transform.rotation = Quaternion.Slerp(turnFrom, turnTo, Ease.OutCubic(Ease.Clamp01Range(k, 0f, 0.3f)));
                 // Wanderer "tersedot": mengecil di 30% akhir.
                 float shrink = 1f - Ease.InQuad(Ease.Clamp01Range(k, 0.7f, 1f));
                 _wanderer.VisualScale = shrink;
@@ -111,7 +112,7 @@ namespace MultiverseArcade.Nexus.Hub
 
             _wanderer.SetScripted(true);
             _wanderer.transform.SetPositionAndRotation(start, Quaternion.LookRotation(Flat(forward)));
-            _camera.SnapToTarget();
+            _camera.SnapToTarget(-forward);
             SetFlash(WithAlpha(theme, 1f));
 
             yield return Animate(_throwDuration, k =>

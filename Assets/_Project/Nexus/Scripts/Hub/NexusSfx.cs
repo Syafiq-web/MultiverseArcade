@@ -18,6 +18,7 @@ namespace MultiverseArcade.Nexus.Hub
         PanelOpen,
         PanelClose,
         QuickJumpOpen,
+        Footstep,
     }
 
     /// <summary>
@@ -48,15 +49,15 @@ namespace MultiverseArcade.Nexus.Hub
             if (s_instance == this) s_instance = null;
         }
 
-        public static void Play(NexusCue cue)
+        /// <summary>Beberapa klip untuk cue yang sama dipilih acak, supaya suara berulang (langkah) tidak terdengar seperti mesin.</summary>
+        public static void Play(NexusCue cue, float volumeScale = 1f)
         {
             if (s_instance == null || AudioManager.Instance == null) return;
+            int seen = 0;
+            Entry pick = default;
             foreach (var e in s_instance._entries)
-            {
-                if (e.cue != cue || e.clip == null) continue;
-                AudioManager.Instance.PlaySFX(e.clip, e.volume <= 0f ? 1f : e.volume);
-                return;
-            }
+                if (e.cue == cue && e.clip != null && UnityEngine.Random.Range(0, ++seen) == 0) pick = e;
+            if (seen > 0) AudioManager.Instance.PlaySFX(pick.clip, (pick.volume <= 0f ? 1f : pick.volume) * volumeScale);
         }
     }
 }

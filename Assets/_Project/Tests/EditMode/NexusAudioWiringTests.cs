@@ -66,7 +66,7 @@ namespace MultiverseArcade.Tests
         }
 
         [Test]
-        public void Bootstrap_AudioManagerHasNexusDroneAsDefaultMusic()
+        public void Bootstrap_AudioManagerHasHubMusicAsDefault()
         {
             WithScene(BootstrapScenePath, scene =>
             {
@@ -79,7 +79,7 @@ namespace MultiverseArcade.Tests
 
                 var clip = prop.objectReferenceValue as AudioClip;
                 Assert.IsNotNull(clip, "_defaultMenuMusic di AudioManager masih null.");
-                Assert.AreEqual("amb_nexus_drone", clip.name);
+                Assert.AreEqual("bgm_nexus_heavenly_loop", clip.name);
             });
         }
 

@@ -24,6 +24,9 @@ namespace MultiverseArcade.Nexus.Hub
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _details;
 
+        /// <summary>Jarak musik portal mulai terdengar.</summary>
+        public const float MusicRadius = 7f;
+
         [Header("Feel")]
         [SerializeField] private float _previewRadius = 3f;
         [SerializeField] private float _ringSpinSpeed = 40f;
@@ -54,6 +57,7 @@ namespace MultiverseArcade.Nexus.Hub
         public string GameId => _info != null ? _info.id : string.Empty;
         public PortalState State { get; private set; } = PortalState.Sealed;
         public bool CanEnter => State != PortalState.Sealed;
+        public bool HasMusic => CanEnter && _info != null && _info.musicStem != null;
         public Transform SpawnPoint => _spawnPoint != null ? _spawnPoint : transform;
         public float PreviewRadius => _previewRadius;
 
@@ -78,6 +82,16 @@ namespace MultiverseArcade.Nexus.Hub
             _scaledAudio = GetComponentInChildren<SettingsScaledAudio>();
             if (_audio != null) _sealedClip = _audio.clip;
         }
+
+#if UNITY_EDITOR
+        // Warna portal dipasang saat runtime; tanpa ini semua portal kelabu di Scene view sebelum Play.
+        private void OnValidate()
+        {
+            if (Application.isPlaying || _info == null) return;
+            State = _info.isEnabled ? PortalState.Open : PortalState.Sealed;
+            ApplyColor(1f);
+        }
+#endif
 
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
@@ -113,7 +127,7 @@ namespace MultiverseArcade.Nexus.Hub
 
             AudioClip targetClip = null;
             float targetVol = 0f;
-            float targetMaxDist = 10f;
+            float targetMaxDist = MusicRadius;
 
             if (State == PortalState.Sealed)
             {
@@ -124,8 +138,8 @@ namespace MultiverseArcade.Nexus.Hub
             else if (_info != null && _info.musicStem != null)
             {
                 targetClip = _info.musicStem;
-                targetVol = 0.8f;
-                targetMaxDist = 10f;
+                targetVol = 0.6f;
+                targetMaxDist = MusicRadius;
             }
 
             _audio.maxDistance = targetMaxDist;

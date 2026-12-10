@@ -97,6 +97,54 @@ namespace MultiverseArcade.Tests
             SaveManager.FileNameOverride = null;
         }
 
+        /// <summary>Gerak, putaran kamera, dan papan skor dari sudut main sebenarnya.</summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator CaptureExploration()
+        {
+            SaveManager.FileNameOverride = "multiverse_save_capture.json";
+            string save = Path.Combine(Application.persistentDataPath, SaveManager.FileNameOverride);
+            if (File.Exists(save)) File.Delete(save);
+            Directory.CreateDirectory(Dir);
+
+            SceneManager.LoadScene(SceneNames.Bootstrap);
+            yield return Until(() => NexusFlow.Instance != null && GameManager.Instance.CurrentState == AppState.Title);
+            foreach (int s in new[] { 12840, 4310, 905, 320 }) SaveManager.Instance.Data.RecordScore("syafiq", s, "2026-12-10");
+            var flow = NexusFlow.Instance;
+            foreach (var b in flow.ScoreBoards) b.Refresh(SaveManager.Instance.Data);
+            flow.DismissTitle();
+            yield return Seconds(2.5f);
+            yield return Capture("e1_spawn.png");
+
+            var w = flow.Wanderer;
+            flow.Camera.Rotate(180f, 8f);
+            yield return Seconds(0.6f);
+            yield return Capture("e2_front_idle.png");
+            w.MoveOverride = new Vector2(0f, -1f); // menuju Core, wajah ke kamera
+            yield return Seconds(0.35f);
+            for (int i = 0; i < 4; i++) { yield return Seconds(0.07f); yield return Capture($"e3_run_{i}.png"); }
+            w.MoveOverride = Vector2.zero;
+            w.Teleport(new Vector3(-7f, 0.05f, -3f), Quaternion.identity);
+            flow.Camera.SnapToTarget(Vector3.forward);
+            w.MoveOverride = new Vector2(1f, 0f);
+            yield return Seconds(0.4f);
+            for (int i = 0; i < 4; i++) { yield return Seconds(0.07f); yield return Capture($"e4_side_{i}.png"); }
+            w.MoveOverride = null;
+
+            for (int i = 0; i < flow.Portals.Length; i++)
+            {
+                var p = flow.Portals[i];
+                w.Teleport(p.SpawnPoint.position + p.transform.forward * 0.8f, Quaternion.LookRotation(-p.transform.forward));
+                flow.Camera.SnapToTarget(-p.transform.forward);
+                yield return Seconds(1.2f);
+                yield return Capture($"e5_portal_{i + 1}.png");
+            }
+            w.Teleport(new Vector3(-6.2f, 0.05f, -5.4f), Quaternion.Euler(0f, 220f, 0f));
+            flow.Camera.SnapToTarget(new Vector3(-1f, 0f, -1f));
+            yield return Seconds(1.2f);
+            yield return Capture("e6_kiosk.png");
+            SaveManager.FileNameOverride = null;
+        }
+
         // Canvas overlay tidak ikut Camera.Render; pindahkan sementara ke ScreenSpaceCamera agar UI ikut tertangkap.
         private static IEnumerator Capture(string file)
         {

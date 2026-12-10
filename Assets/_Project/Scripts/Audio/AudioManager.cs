@@ -62,8 +62,19 @@ namespace MultiverseArcade.Core
             if (_musicSource != null) _musicSource.pitch = Mathf.Clamp(pitch, 0.1f, 3f);
         }
 
+        private float _fade = 1f;
+        private float _duck = 1f;
+
+        /// <summary>Pengali musik latar 0..1, mis. mengalah pada musik portal yang didekati. Kembali 1 setiap scene selesai dimuat.</summary>
+        public float MusicDuck
+        {
+            get => _duck;
+            set { _duck = Mathf.Clamp01(value); UpdateVolumes(); }
+        }
+
         private void HandleSceneLoadCompleted(string sceneName)
         {
+            MusicDuck = 1f;
             SetMusicPitch(1f);
             // Keluar atau mengulang dari menu jeda tidak memicu OnGameResumed; tanpa ini SFX tetap terjeda.
             HandleGameResumed();
@@ -130,8 +141,7 @@ namespace MultiverseArcade.Core
 
         private IEnumerator FadeToNewMusicRoutine(AudioClip newClip, bool loop, float duration)
         {
-            float startVol = _musicSource.volume;
-            float targetVol = _musicVolume * _masterVolume;
+            float from = _fade;
 
             if (_musicSource.isPlaying && duration > 0f)
             {
@@ -139,7 +149,8 @@ namespace MultiverseArcade.Core
                 while (t < duration)
                 {
                     t += Time.unscaledDeltaTime;
-                    _musicSource.volume = Mathf.Lerp(startVol, 0f, t / duration);
+                    _fade = Mathf.Lerp(from, 0f, t / duration);
+                    UpdateVolumes();
                     yield return null;
                 }
             }
@@ -154,12 +165,14 @@ namespace MultiverseArcade.Core
                 while (t < duration)
                 {
                     t += Time.unscaledDeltaTime;
-                    _musicSource.volume = Mathf.Lerp(0f, targetVol, t / duration);
+                    _fade = Mathf.Lerp(0f, 1f, t / duration);
+                    UpdateVolumes();
                     yield return null;
                 }
             }
 
-            _musicSource.volume = targetVol;
+            _fade = 1f;
+            UpdateVolumes();
             _fadeMusicRoutine = null;
         }
 
@@ -210,7 +223,7 @@ namespace MultiverseArcade.Core
 
         private void UpdateVolumes()
         {
-            if (_musicSource != null) _musicSource.volume = _musicVolume * _masterVolume;
+            if (_musicSource != null) _musicSource.volume = _musicVolume * _masterVolume * _fade * _duck;
             if (_sfxSource != null) _sfxSource.volume = _sfxVolume * _masterVolume;
         }
 

@@ -36,6 +36,7 @@ namespace MultiverseArcade.EditorTools
         private const string ART_MAT_DIR = "Assets/_Project/Nexus/Art/Materials";
         private const string FONT_DIR = "Assets/_Project/Nexus/Art/Fonts";
         private const string AUDIO_DIR = "Assets/_Project/Nexus/Audio";
+        private const string HUB_MUSIC = AUDIO_DIR + "/bgm_nexus_heavenly_loop.ogg";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 8.5f;
@@ -88,6 +89,7 @@ namespace MultiverseArcade.EditorTools
             Transform coreCrystal = BuildPlatform(mats);
             Transform spawnPad = BuildSpawnPad(mats);
             Portal[] portals = BuildPortals(registry, mats);
+            ScoreBoard[] boards = BuildScoreBoards(portals, mats);
             BuildSky();
             var kiosks = new[]
             {
@@ -110,7 +112,7 @@ namespace MultiverseArcade.EditorTools
             transitions.Configure(cam, wanderer, flash, diveVolume, coreCrystal, rewardPanel, hud, restoration);
             var flow = flowGo.AddComponent<NexusFlow>();
             flow.Configure(wanderer, cam, spawnPad, portals, kiosks, hud, quickJump, title, terminal, prizeCounter,
-                transitions, restoration, appearance, catalog);
+                transitions, restoration, appearance, catalog, boards);
 
             Directory.CreateDirectory(Path.GetDirectoryName(SCENE_NEXUS));
             EditorSceneManager.SaveScene(scene, SCENE_NEXUS);
@@ -132,7 +134,8 @@ namespace MultiverseArcade.EditorTools
                 "sfx_nexus_panel_close.wav", "sfx_nexus_quickjump.wav"
             };
             foreach (var f in sfxFiles) EnsureAudioClip($"{AUDIO_DIR}/{f}", false);
-            EnsureAudioClip($"{AUDIO_DIR}/amb_nexus_drone.wav", true);
+            for (int i = 1; i <= 3; i++) EnsureAudioClip($"{AUDIO_DIR}/sfx_nexus_step_{i}.ogg", false);
+            EnsureAudioClip(HUB_MUSIC, true);
             EnsureAudioClip($"{AUDIO_DIR}/amb_portal_sealed.wav", true);
         }
 
@@ -177,6 +180,9 @@ namespace MultiverseArcade.EditorTools
                 (NexusCue.PanelOpen, "sfx_nexus_panel_open.wav", 0.7f),
                 (NexusCue.PanelClose, "sfx_nexus_panel_close.wav", 0.7f),
                 (NexusCue.QuickJumpOpen, "sfx_nexus_quickjump.wav", 0.7f),
+                (NexusCue.Footstep, "sfx_nexus_step_1.ogg", 0.22f),
+                (NexusCue.Footstep, "sfx_nexus_step_2.ogg", 0.22f),
+                (NexusCue.Footstep, "sfx_nexus_step_3.ogg", 0.22f),
             };
 
             var entries = new NexusSfx.Entry[specs.Length];
@@ -285,7 +291,7 @@ namespace MultiverseArcade.EditorTools
         #region World
         private static void SetupEnvironment()
         {
-            RenderSettings.skybox = null;
+            RenderSettings.skybox = SkyMaterial();
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Hex("6A5A8C");
             RenderSettings.ambientEquatorColor = Hex("3E3354");
@@ -310,6 +316,34 @@ namespace MultiverseArcade.EditorTools
             rim.transform.rotation = Quaternion.Euler(25f, 150f, 0f);
         }
 
+        // Panorama 360 derajat: kamera bisa diputar, jadi langit harus utuh ke semua arah.
+        private static Material SkyMaterial()
+        {
+            string texPath = $"{TEX_DIR}/T_Nexus_Sky.jpg";
+            var imp = (TextureImporter)AssetImporter.GetAtPath(texPath);
+            if (imp.maxTextureSize != 4096 || imp.mipmapEnabled || imp.wrapModeV != TextureWrapMode.Clamp)
+            {
+                imp.maxTextureSize = 4096;
+                imp.mipmapEnabled = false; // mipmap memunculkan garis di sambungan bujur panorama
+                imp.wrapModeU = TextureWrapMode.Repeat;
+                imp.wrapModeV = TextureWrapMode.Clamp;
+                imp.textureCompression = TextureImporterCompression.CompressedHQ;
+                imp.SaveAndReimport();
+            }
+            string path = $"{ART_MAT_DIR}/M_Nexus_Sky.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Skybox/Panoramic"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
+            mat.SetColor("_Tint", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+            mat.SetFloat("_Exposure", 1f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         private static Transform BuildPlatform(Mats m)
         {
             var root = new GameObject("Platform").transform;
@@ -328,7 +362,10 @@ namespace MultiverseArcade.EditorTools
 
             var core = new GameObject("NexusCore").transform;
             core.SetParent(root);
-            Prim(PrimitiveType.Cylinder, "Pedestal", core, new Vector3(0f, 0.3f, 0f), new Vector3(2.6f, 0.3f, 2.6f), m.ObsidianLight);
+            // CapsuleCollider bawaan melebar jadi kubah setinggi 1,6 u dan membuat pemain tergelincir naik.
+            var pedestal = Prim(PrimitiveType.Cylinder, "Pedestal", core, new Vector3(0f, 0.3f, 0f), new Vector3(2.6f, 0.3f, 2.6f), m.ObsidianLight);
+            UnityEngine.Object.DestroyImmediate(pedestal.GetComponent<Collider>());
+            pedestal.AddComponent<MeshCollider>();
             var crystalRoot = new GameObject("CrystalRoot").transform;
             crystalRoot.SetParent(core, false);
             crystalRoot.localPosition = new Vector3(0f, 2.6f, 0f);
@@ -417,6 +454,61 @@ namespace MultiverseArcade.EditorTools
             return result.ToArray();
         }
 
+        // Papan skor fisik di sisi kanan portal (dilihat dari Core), serong ke arah pemain yang datang.
+        private static ScoreBoard[] BuildScoreBoards(Portal[] portals, Mats m)
+        {
+            var result = new List<ScoreBoard>();
+            foreach (var portal in portals)
+            {
+                var root = new GameObject("ScoreBoard").transform;
+                root.SetParent(portal.transform, false);
+                root.localPosition = new Vector3(-3.35f, 0f, 0.5f);
+                root.localRotation = Quaternion.Euler(0f, 24f, 0f);
+
+                Prim(PrimitiveType.Cube, "Base", root, new Vector3(0f, 0.08f, 0f), new Vector3(2.2f, 0.16f, 0.6f), m.ObsidianLight);
+                Prim(PrimitiveType.Cube, "Slab", root, new Vector3(0f, 1.6f, 0f), new Vector3(2.1f, 2.9f, 0.16f), m.Obsidian);
+                NoCollider(Prim(PrimitiveType.Cube, "Trim", root, new Vector3(0f, 3.07f, 0f), new Vector3(2.14f, 0.04f, 0.2f), m.GoldGlow));
+
+                var canvasGo = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas));
+                canvasGo.transform.SetParent(root, false);
+                canvasGo.transform.localPosition = new Vector3(0f, 1.6f, 0.09f);
+                canvasGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // UI dibaca dari sisi -Z
+                canvasGo.transform.localScale = Vector3.one * 0.005f;
+                canvasGo.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                ((RectTransform)canvasGo.transform).sizeDelta = new Vector2(400f, 560f);
+                Transform c = canvasGo.transform;
+
+                var panel = UIRect("Panel", c, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                panel.gameObject.AddComponent<Image>().color = Hex("120E1C");
+                var title = MakeText("Title", c, "", 40, Color.white, TextAlignmentOptions.Center, FontStyles.Normal, EnsureDisplayFont());
+                title.enableAutoSizing = true;
+                title.fontSizeMin = 22;
+                title.fontSizeMax = 40;
+                Anchor(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(360f, 54f));
+                var sub = MakeText("Subtitle", c, "Skor tertinggi", 25, Gold, TextAlignmentOptions.Center);
+                Anchor(sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -82f), new Vector2(360f, 34f));
+                var line = UIRect("Line", c, new Vector2(0f, 1f), Vector2.one, new Vector2(28f, -130f), new Vector2(-28f, -128f));
+                line.gameObject.AddComponent<Image>().color = new Color(Gold.r, Gold.g, Gold.b, 0.5f);
+
+                TextMeshProUGUI Column(string name, float x, float w, float size, TextAlignmentOptions align, Color color)
+                {
+                    var t = MakeText(name, c, "", size, color, align);
+                    t.enableWordWrapping = false;
+                    Anchor(t.rectTransform, new Vector2(0f, 1f), new Vector2(x, -150f), new Vector2(w, 390f));
+                    return t;
+                }
+                // Tinggi baris disamakan lewat line-height di ScoreBoard, karena ukuran huruf tiap kolom berbeda.
+                var ranks = Column("Ranks", 32f, 40f, 40, TextAlignmentOptions.TopLeft, Color.white);
+                var scores = Column("Scores", 82f, 180f, 40, TextAlignmentOptions.TopLeft, Color.white);
+                var dates = Column("Dates", 252f, 120f, 25, TextAlignmentOptions.TopRight, Hex("A59DB8"));
+
+                var board = root.gameObject.AddComponent<ScoreBoard>();
+                board.Configure(portal.Info, title, ranks, scores, dates);
+                result.Add(board);
+            }
+            return result.ToArray();
+        }
+
         private static void BuildPortalParticles(Transform portal)
         {
             var dotTex = EnsureSoftDotTexture($"{TEX_DIR}/T_Nexus_StarDot.png");
@@ -469,9 +561,9 @@ namespace MultiverseArcade.EditorTools
             src.loop = true;
             src.playOnAwake = false;
             src.spatialBlend = 1f;
-            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.rolloffMode = AudioRolloffMode.Linear; // Logarithmic tidak pernah benar-benar nol, jadi musik portal bocor ke seluruh hub
             src.minDistance = 2f;
-            src.maxDistance = 10f;
+            src.maxDistance = Portal.MusicRadius;
             src.dopplerLevel = 0f;
             src.clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AUDIO_DIR}/amb_portal_sealed.wav");
 
@@ -519,11 +611,7 @@ namespace MultiverseArcade.EditorTools
             var npc = InstantiateChibiMesh(npcMeshIndex, npcAnchor, 1.5f, out _, out _);
             if (npc != null)
             {
-                var motion = npc.AddComponent<NexusAmbientMotion>();
-                var so = new SerializedObject(motion);
-                so.FindProperty("_spinDegreesPerSecond").floatValue = 0f;
-                so.FindProperty("_floatAmplitude").floatValue = 0.03f;
-                so.ApplyModifiedPropertiesWithoutUndo();
+                npcAnchor.gameObject.AddComponent<KioskKeeper>();
             }
 
             var canvasGo = new GameObject("Label", typeof(RectTransform), typeof(Canvas));
@@ -663,7 +751,6 @@ namespace MultiverseArcade.EditorTools
             var root = new GameObject("Sky").transform;
 
             var dotTex = EnsureSoftDotTexture($"{TEX_DIR}/T_Nexus_StarDot.png");
-            var nebulaTex = EnsureNebulaNoiseTexture($"{TEX_DIR}/T_Nexus_NebulaNoise.png");
 
             // Starfield statis: tidak bergerak, maks 150 partikel di cangkang bola radius 45-70 u.
             var starGo = new GameObject("Starfield");
@@ -713,43 +800,6 @@ namespace MultiverseArcade.EditorTools
             psRenderer.sharedMaterial = ParticleAdditiveMaterial($"{ART_MAT_DIR}/M_Nexus_Star.mat", dotTex, Color.white);
             psRenderer.shadowCastingMode = ShadowCastingMode.Off;
             psRenderer.receiveShadows = false;
-
-            // Dua lapis nebula tipis di luar radius 35 u, di belakang aurora Restorasi.
-            CreateNebulaQuad("Nebula_Purple", root, new Vector3(-24f, 28f, 42f), new Vector2(52f, 28f),
-                NebulaMaterial($"{ART_MAT_DIR}/M_Nexus_Nebula_0.mat", Hex("3A2A6A"), 0.20f, nebulaTex));
-            CreateNebulaQuad("Nebula_DeepBlue", root, new Vector3(28f, 30f, 44f), new Vector2(56f, 30f),
-                NebulaMaterial($"{ART_MAT_DIR}/M_Nexus_Nebula_1.mat", Hex("1E2A55"), 0.22f, nebulaTex));
-        }
-
-        private static void CreateNebulaQuad(string name, Transform parent, Vector3 pos, Vector2 size, Material mat)
-        {
-            var q = Prim(PrimitiveType.Quad, name, parent, pos, new Vector3(size.x, size.y, 1f), mat);
-            q.transform.rotation = Quaternion.LookRotation(pos.normalized);
-            NoCollider(q);
-        }
-
-        private static Material NebulaMaterial(string path, Color color, float alpha, Texture2D tex)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.SetFloat("_Surface", 1f);
-            mat.SetFloat("_Blend", 2f); // Additive: URP sendiri memilih DstBlend One, jadi nilai stabil antar build
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-            mat.SetInt("_DstBlend", (int)BlendMode.One);
-            mat.SetInt("_ZWrite", 0);
-            mat.SetFloat("_Cull", 0f);
-            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = (int)RenderQueue.Transparent;
-            mat.SetTexture("_BaseMap", tex);
-            mat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, alpha));
-            EditorUtility.SetDirty(mat);
-            return mat;
         }
 
         private static Material ParticleAdditiveMaterial(string path, Texture2D tex, Color color)
@@ -801,38 +851,6 @@ namespace MultiverseArcade.EditorTools
             return EnsureTexture(path, false);
         }
 
-        private static Texture2D EnsureNebulaNoiseTexture(string path)
-        {
-            if (!File.Exists(path))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                const int size = 256;
-                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-                float half = (size - 1) * 0.5f;
-                for (int y = 0; y < size; y++)
-                {
-                    for (int x = 0; x < size; x++)
-                    {
-                        float u = x / (float)size;
-                        float v = y / (float)size;
-                        float n = 0.55f * Mathf.PerlinNoise(u * 3.2f + 1.7f, v * 3.2f + 4.1f)
-                                + 0.30f * Mathf.PerlinNoise(u * 6.4f + 8.3f, v * 6.4f + 2.9f)
-                                + 0.15f * Mathf.PerlinNoise(u * 12.8f + 5.1f, v * 12.8f + 9.4f);
-                        float dx = (x - half) / half;
-                        float dy = (y - half) / half;
-                        float falloff = EdgeFade(1f, 0.15f, Mathf.Sqrt(dx * dx + dy * dy));
-                        float a = Mathf.Clamp01(n * falloff);
-                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
-                    }
-                }
-                tex.Apply();
-                File.WriteAllBytes(path, tex.EncodeToPNG());
-                UnityEngine.Object.DestroyImmediate(tex);
-                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-            }
-            return EnsureTexture(path, false);
-        }
-
         private static WandererController BuildWanderer(Transform spawnPad, Mats m, out WandererAppearance appearance)
         {
             var go = new GameObject("Wanderer");
@@ -847,12 +865,14 @@ namespace MultiverseArcade.EditorTools
             var visual = new GameObject("Visual").transform;
             visual.SetParent(go.transform, false);
 
-            InstantiateChibiMesh(0, visual, 1.6f, out var bodyRenderer, out float topY);
-            float headTopY = topY > 0.01f ? topY + 0.02f : 1.62f;
+            const float height = 1.6f;
+            ChibiRig rig = ChibiRigBuilder.Build(visual, height, out var bodyRenderer);
 
+            // Ikut tulang kepala, supaya mahkota tidak tertinggal saat kepala menoleh. Skala dikembalikan ke satuan dunia.
             var head = new GameObject("HeadAnchor").transform;
-            head.SetParent(visual, false);
-            head.localPosition = new Vector3(0f, headTopY, 0f);
+            head.SetParent(rig.Head, false);
+            head.localScale = Vector3.one / height;
+            head.position = go.transform.position + Vector3.up * (height + 0.01f);
 
             var trailGo = new GameObject("TrailEmitter");
             trailGo.transform.SetParent(visual, false);
@@ -866,7 +886,7 @@ namespace MultiverseArcade.EditorTools
             trail.emitting = false;
 
             var wc = go.AddComponent<WandererController>();
-            wc.Configure(visual);
+            wc.Configure(visual, rig);
             appearance = go.AddComponent<WandererAppearance>();
             appearance.Configure(bodyRenderer, head, trail, m.PortalAccent);
             appearance.BodyTintStrength = 0.35f;
@@ -888,8 +908,8 @@ namespace MultiverseArcade.EditorTools
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(glbPrefab, parent);
             instance.name = $"Chibi_{meshIndex}";
-            // Model di glb menghadap +X; putar -90 derajat di Y agar wajah menghadap +Z lokal.
-            instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, -90f, 0f));
+            // Setelah diimpor glTFast (sumbu X dicerminkan), wajah menghadap -X; +90 derajat di Y membuatnya menghadap +Z.
+            instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
             instance.transform.localScale = Vector3.one;
 
             var renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
@@ -951,21 +971,21 @@ namespace MultiverseArcade.EditorTools
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.clearFlags = CameraClearFlags.Skybox;
             cam.backgroundColor = Void;
-            cam.fieldOfView = 50f;
+            cam.fieldOfView = 55f;
             cam.farClipPlane = 200f;
             var urp = camGo.AddComponent<UniversalAdditionalCameraData>();
             urp.renderShadows = true;
             urp.renderPostProcessing = true;
-            camGo.AddComponent<AudioListener>();
+            var ears = new GameObject("Player Ears", typeof(AudioListener)).transform;
 
             // Posisi edit-mode = framing gameplay di spawn; runtime dihitung NexusCamera.
-            Quaternion rot = Quaternion.Euler(35f, 0f, 0f);
-            camGo.transform.SetPositionAndRotation(target.position - rot * Vector3.forward * 8f + Vector3.up * 0.8f, rot);
+            Quaternion rot = Quaternion.Euler(20f, 0f, 0f);
+            camGo.transform.SetPositionAndRotation(target.position - rot * Vector3.forward * 6.2f + Vector3.up * 1.25f, rot);
 
             var nc = camGo.AddComponent<NexusCamera>();
-            nc.Configure(target);
+            nc.Configure(target, ears);
             return nc;
         }
         #endregion
@@ -999,7 +1019,7 @@ namespace MultiverseArcade.EditorTools
             Stretch(toast.rectTransform, Vector2.zero, Vector2.zero);
             toastGroup.alpha = 0f;
 
-            var hint = MakeText("ControlsHint", hudGo.transform, "WASD  Gerak      E  Interaksi      Tab  Quick Jump      Esc  Terminal", 20, Hex("8A8496"), TextAlignmentOptions.BottomLeft);
+            var hint = MakeText("ControlsHint", hudGo.transform, "WASD  Gerak      Mouse  Putar kamera      Scroll  Zoom      E  Interaksi      Tab  Quick Jump      Esc  Terminal", 20, Hex("8A8496"), TextAlignmentOptions.BottomLeft);
             Anchor(hint.rectTransform, new Vector2(0f, 0f), new Vector2(48f, 36f), new Vector2(1100f, 40f));
 
             hud = hudGo.AddComponent<NexusHUD>();
@@ -1303,8 +1323,8 @@ namespace MultiverseArcade.EditorTools
             {
                 var click = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/sfx_ui_click.wav");
                 var hover = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/sfx_ui_hover.wav");
-                var drone = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AUDIO_DIR}/amb_nexus_drone.wav");
-                audioMgr.SetAudioClips(click, hover, drone);
+                var music = AssetDatabase.LoadAssetAtPath<AudioClip>(HUB_MUSIC);
+                audioMgr.SetAudioClips(click, hover, music);
                 EditorUtility.SetDirty(audioMgr);
             }
             StyleLoadingOverlay(managers.transform);
