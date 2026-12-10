@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using MultiverseArcade.Core;
 using MultiverseArcade.Nexus.Hub;
-using MultiverseArcade.Syafiq;
+using MultiverseArcade.Syafiq.SkyJump;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -43,11 +43,11 @@ namespace MultiverseArcade.Tests
             yield return Seconds(0.25f);
             yield return Capture("3_tunnel.png");
 
-            yield return Until(() => ArenaMatchManager.Instance != null && ArenaMatchManager.Instance.CurrentMatchState == MatchState.Playing);
+            yield return Until(() => SkyJumpGame.Instance != null && SkyJumpGame.Instance.State == SkyJumpState.Playing);
             yield return Seconds(1f);
-            Debug.Log($"[Capture] scene={SceneManager.GetActiveScene().name} arena={(ArenaMatchManager.Instance != null)} state={GameManager.Instance.CurrentState}");
-            Assert.IsNotNull(ArenaMatchManager.Instance, "ArenaMatchManager hilang sebelum FinishMatch");
-            ArenaMatchManager.Instance.FinishMatch();
+            Debug.Log($"[Capture] scene={SceneManager.GetActiveScene().name} game={(SkyJumpGame.Instance != null)} state={GameManager.Instance.CurrentState}");
+            Assert.IsNotNull(SkyJumpGame.Instance, "SkyJumpGame hilang sebelum FinishRun");
+            SkyJumpGame.Instance.FinishRun();
             GameManager.Instance.GoToNexus();
 
             yield return Until(() => NexusFlow.Instance != null && GameManager.Instance.CurrentState == AppState.Nexus);

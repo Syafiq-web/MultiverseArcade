@@ -3,7 +3,7 @@ using System.Collections;
 using MultiverseArcade.Core;
 using MultiverseArcade.Nexus.Hub;
 using MultiverseArcade.Nexus.Meta;
-using MultiverseArcade.Syafiq;
+using MultiverseArcade.Syafiq.SkyJump;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace MultiverseArcade.Tests
 {
     /// <summary>
-    /// Smoke test alur hub GDD v3.0 (NX-08, NX-11) + integrasi hadiah Arena Clash: Bootstrap -> Nexus (Title) -> masuk portal -> kembali.
+    /// Smoke test alur hub GDD v3.0 (NX-08, NX-11) + integrasi hadiah Lompat Awan: Bootstrap -> Nexus (Title) -> masuk portal -> kembali.
     /// </summary>
     public class NexusFlowSmokeTest
     {
@@ -54,19 +54,19 @@ namespace MultiverseArcade.Tests
                                        && GameManager.Instance.CurrentState == AppState.InGame, "Gagal masuk Game_Syafiq");
             Assert.AreEqual("syafiq", GameManager.Instance.CurrentGameId);
 
-            // Arena Clash melaporkan hasil match ke hub, dan hub mencatat hadiahnya.
-            yield return WaitFor(() => ArenaMatchManager.Instance != null
-                                       && ArenaMatchManager.Instance.CurrentMatchState == MatchState.Playing, "Match Arena Clash tidak mulai");
+            // Lompat Awan melaporkan hasil ronde ke hub, dan hub mencatat hadiahnya.
+            yield return WaitFor(() => SkyJumpGame.Instance != null
+                                       && SkyJumpGame.Instance.State == SkyJumpState.Playing, "Ronde Lompat Awan tidak mulai");
             int shardsBefore = SaveManager.Instance.Data.shards;
             RewardReceipt? receipt = null;
             Action<RewardReceipt> onReward = r => receipt = r;
             MetaProgression.OnRewardGranted += onReward;
             yield return new WaitForSeconds(1f);
-            ArenaMatchManager.Instance.FinishMatch();
-            ArenaMatchManager.Instance.FinishMatch(); // dipanggil dua kali: hasil tetap dilaporkan sekali
+            SkyJumpGame.Instance.FinishRun();
+            SkyJumpGame.Instance.FinishRun(); // dipanggil dua kali: hasil tetap dilaporkan sekali
             MetaProgression.OnRewardGranted -= onReward;
 
-            Assert.IsTrue(receipt.HasValue, "Hub tidak menerima GameResult dari Arena Clash");
+            Assert.IsTrue(receipt.HasValue, "Hub tidak menerima GameResult dari Lompat Awan");
             Assert.AreEqual("syafiq", receipt.Value.gameId);
             Assert.IsFalse(receipt.Value.breakdown.earlyQuit, "Match yang selesai normal bukan early quit");
             Assert.AreEqual(RewardService.Participation, receipt.Value.breakdown.participation);
