@@ -51,6 +51,10 @@ namespace MultiverseArcade.EditorTools
             renderer.localBounds = new Bounds(new Vector3(0f, 0.31f, 0f), new Vector3(1.2f, 1.3f, 1.2f));
             renderer.shadowCastingMode = ShadowCastingMode.On;
 
+            // Hanya untuk tampilan Editor sebelum Play; runtime menghitung pose lengan sendiri.
+            bones[(int)Bone.ArmL].localRotation = Quaternion.Euler(0f, 0f, -58f);
+            bones[(int)Bone.ArmR].localRotation = Quaternion.Euler(0f, 0f, 58f);
+
             var rig = root.gameObject.AddComponent<ChibiRig>();
             rig.Configure(bones[0], bones[1], bones[2], bones[3], bones[4], bones[5], bones[6]);
             return rig;

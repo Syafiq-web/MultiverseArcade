@@ -79,7 +79,7 @@ namespace MultiverseArcade.Tests
 
                 var clip = prop.objectReferenceValue as AudioClip;
                 Assert.IsNotNull(clip, "_defaultMenuMusic di AudioManager masih null.");
-                Assert.AreEqual("bgm_nexus_heavenly_loop", clip.name);
+                Assert.AreEqual("bgm_nexus_cathedral", clip.name);
             });
         }
 

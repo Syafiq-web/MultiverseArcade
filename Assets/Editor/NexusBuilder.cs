@@ -36,7 +36,7 @@ namespace MultiverseArcade.EditorTools
         private const string ART_MAT_DIR = "Assets/_Project/Nexus/Art/Materials";
         private const string FONT_DIR = "Assets/_Project/Nexus/Art/Fonts";
         private const string AUDIO_DIR = "Assets/_Project/Nexus/Audio";
-        private const string HUB_MUSIC = AUDIO_DIR + "/bgm_nexus_heavenly_loop.ogg";
+        private const string HUB_MUSIC = AUDIO_DIR + "/bgm_nexus_cathedral.ogg";
         private const string SHOT_DIR = "Logs/NexusShots";
 
         private const float PortalRadius = 13f;
@@ -596,8 +596,8 @@ namespace MultiverseArcade.EditorTools
             var root = new GameObject(name).transform;
             root.position = pos;
             root.rotation = Quaternion.LookRotation(-new Vector3(pos.x, 0f, pos.z).normalized);
-            Prim(PrimitiveType.Cube, "Counter", root, new Vector3(0f, 0.55f, 0f), new Vector3(1.8f, 1.1f, 0.9f), m.ObsidianLight);
-            var top = Prim(PrimitiveType.Cube, "Top", root, new Vector3(0f, 1.12f, 0f), new Vector3(1.9f, 0.04f, 1f), m.GoldGlow);
+            Prim(PrimitiveType.Cube, "Counter", root, new Vector3(0f, 0.36f, 0f), new Vector3(1.8f, 0.72f, 0.7f), m.ObsidianLight);
+            var top = Prim(PrimitiveType.Cube, "Top", root, new Vector3(0f, 0.74f, 0f), new Vector3(1.9f, 0.04f, 0.8f), m.GoldGlow);
             NoCollider(top);
 
             var npcAnchor = new GameObject("NpcAnchor").transform;
@@ -1120,8 +1120,8 @@ namespace MultiverseArcade.EditorTools
             var title = MakeText("Title", card, "Terminal", 40, Color.white, TextAlignmentOptions.Left, FontStyles.Bold, EnsureDisplayFont());
             Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(48f, -30f), new Vector2(400f, 56f));
 
-            var settingsTab = MakeButton("Tab_Settings", card, new Vector2(-150f, 200f), new Vector2(260f, 56f), out _, "Pengaturan", 24);
-            var creditsTab = MakeButton("Tab_Credits", card, new Vector2(150f, 200f), new Vector2(260f, 56f), out _, "Kredit", 24);
+            var settingsTab = MakeButton("Tab_Settings", card, new Vector2(-150f, 162f), new Vector2(260f, 56f), out _, "Pengaturan", 24);
+            var creditsTab = MakeButton("Tab_Credits", card, new Vector2(150f, 162f), new Vector2(260f, 56f), out _, "Kredit", 24);
 
             var settings = UIRect("SettingsPage", card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             Anchor(settings, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(700f, 300f));
@@ -1468,6 +1468,10 @@ namespace MultiverseArcade.EditorTools
             Directory.CreateDirectory(SHOT_DIR);
             var cam = Camera.main;
             ShaderUtil.allowAsyncCompilation = false; // tanpa ini frame pertama memakai shader placeholder
+
+            // 0. Persis yang terlihat di Editor sebelum Play ditekan.
+            Shot(cam, "_warmup.png");
+            Shot(cam, "0_edit.png");
 
             string resonating = null;
             foreach (var p in UnityEngine.Object.FindObjectsOfType<Portal>())

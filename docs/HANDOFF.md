@@ -1,6 +1,6 @@
 # HANDOFF: Status Proyek Multiverse Arcade
 
-**Diperbarui:** 2026-12-03 · **Penulis:** Mandor (sesi Claude Code) · **Untuk:** sesi Mandor berikutnya, Antigravity, atau Pemilik
+**Diperbarui:** 2026-12-11 · **Penulis:** Mandor (sesi Claude Code) · **Untuk:** sesi Mandor berikutnya, Antigravity, atau Pemilik
 
 Dokumen ini adalah titik masuk untuk melanjutkan pekerjaan dari sesi lain tanpa konteks percakapan. Baca berurutan: dokumen ini, lalu `AGENTS.md`, lalu `docs/GDD_v3_Nexus.md`.
 
@@ -20,13 +20,22 @@ Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama be
 | M4 | Prize Counter, 8 kosmetik + Nexus Warden, Restorasi level 0-4, Terminal | Selesai, di `main` |
 | M5 | Art pass visual (SPK-001, selesai), audio (SPK-002, selesai), preview video portal | **Berjalan** |
 
-Arena Clash (game Syafiq) sudah melapor `GameResult` ke hub. Game Jaya, Prima, Brili, Risa: belum dimulai, portalnya tampil Sealed.
+Lompat Awan (game Syafiq, pengganti Arena Clash) sudah melapor `GameResult` ke hub. Game Jaya, Prima, Brili, Risa: belum dimulai, portalnya tampil Sealed.
 
 ## 3. Pekerjaan yang Sedang Berjalan
 
+**Revisi Nexus 2026-12-11 (Mandor, di `main`):**
+
+- Wanderer memakai `ChibiWanderer.fbx` dengan rig buatan `ChibiRigBuilder` dan animasi prosedural `ChibiRig`. Model GLB lama terpasang terbalik 180 derajat; sekarang hanya dipakai penjaga kios, dengan arah yang benar.
+- Kamera orbit: mouse memutar, scroll zoom, mendekat bila terhalang. Kursor terkunci selama jelajah dan lepas saat panel terbuka.
+- Papan skor 5 besar di samping tiap portal (`ScoreBoard`, `SaveData.topScores`, save v4). Terisi otomatis dari `EventBus.RaiseGameResult`, jadi game anggota tidak perlu kode tambahan.
+- Musik hub `bgm_nexus_cathedral.ogg`; mengecil saat pemain mendekati portal yang punya musik.
+- Menekan Play dari scene Nexus otomatis masuk lewat Bootstrap. Bootstrap memang hanya berisi manager, jadi kosong sebelum Play. Menu `Multiverse > Buka Scene Nexus`.
+- Menu jeda (Esc) di semua game: Lanjut, Ulang dari awal, Kembali ke Nexus.
+
 Tidak ada SPK yang terbuka. **SPK-002 Audio Nexus: DONE** (2026-12-03): 11 SFX + drone + dengung portal Sealed, semuanya prosedural (skrip di `Assets/_Project/Nexus/Audio/Source~/`), musik portal spasial mengikuti slider Settings, 3 test wiring. Cek telinga Pemilik lolos.
 
-SPK-001 (art pass visual Nexus) berstatus DONE: lantai dan batu bertekstur CC0, starfield dan nebula, portal berpusar dengan partikel, font Cinzel, Wanderer dan dua NPC kios memakai model chibi Tripo (package `com.unity.cloud.gltfast` 6.10.1). Wanderer statis tanpa rig; geraknya dari efek prosedural `WandererController`.
+SPK-001 (art pass visual Nexus) berstatus DONE: lantai dan batu bertekstur CC0, starfield dan nebula, portal berpusar dengan partikel, font Cinzel, Wanderer dan dua NPC kios memakai model chibi Tripo (package `com.unity.cloud.gltfast` 6.10.1).
 
 ### Catatan untuk Pemilik
 
@@ -55,7 +64,7 @@ git diff --stat main...agy/SPK-001
 
 Lalu, saat Antigravity tidak sedang bekerja: buat branch `review/SPK-xxx` dari `main`, merge `agy/SPK-xxx` dengan `--no-ff`, jalankan builder + EditMode + PlayMode + `NexusVisualCapture` (perintah di `AGENTS.md` bagian 5), periksa sendiri semua frame di `Logs/NexusShots/runtime/`, kembalikan `runInBackground` ke 0. Diterima: merge ke `main`. Ditolak: tulis "Review N" di file SPK dan commit di branch Tukang.
 
-**Test saat ini:** EditMode 40, PlayMode 2 (smoke test + stress 20x), 1 test `[Explicit]` (alat capture visual).
+**Test saat ini:** EditMode 46, PlayMode 18, ditambah 3 test `[Explicit]` (alat capture visual; jalankan satu per satu karena masing-masing mulai dari Title).
 
 ## 6. Aturan Pemilik yang Wajib Dipatuhi Sesi Mana Pun
 
@@ -68,6 +77,7 @@ Lalu, saat Antigravity tidak sedang bekerja: buat branch `review/SPK-xxx` dari `
 ## 7. Fakta Teknis yang Mudah Terlupa
 
 - Unity Editor harus tertutup saat menjalankan batchmode.
+- `CharacterController.minMoveDistance` harus 0. Nilai bawaan 1 mm membuang langkah kecil dan membuat gerak tersendat di FPS tinggi.
 - Test PlayMode memakai save terisolasi (`SaveManager.FileNameOverride`). Save pemain asli ada di `%USERPROFILE%\AppData\LocalLow\syafiq moh PM\Multiverse Arcade\`.
 - `ProjectSettings.asset` field `runInBackground` diubah test runner setiap PlayMode; kembalikan ke 0 sebelum commit.
 - Tag lokal `backup/main-before-clean` dan `backup/origin-main-before-clean` menyimpan riwayat sebelum pembersihan atribusi. Tidak di-push.

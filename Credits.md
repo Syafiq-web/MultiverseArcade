@@ -44,6 +44,8 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural atau berlisensi 
 | `sfx_sky_countdown.ogg` | SFX UI | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `tick_001` | Lompat Awan: Hitung mundur |
 | `sfx_sky_start.ogg` | SFX UI | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `confirmation_001` | Lompat Awan: Mulai |
 | `sfx_sky_gameover.ogg` | SFX UI | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `error_006` | Lompat Awan: Game over |
+| `bgm_nexus_cathedral.ogg` | Musik BGM | CC0 (Public Domain) | "Cathedral in the forest (ambient loop)" oleh congusbongus (https://opengameart.org/content/cathedral-in-the-forest-ambient-loop) | Nexus: Musik latar |
+| `sfx_nexus_step_1..3.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Impact Sounds (https://kenney.nl/assets/impact-sounds), `footstep_concrete_000..002` | Nexus: Langkah kaki |
 | `bgm_sky_up_in_the_sky.ogg` | Musik BGM | CC0 (Public Domain) | "Up in the Sky" oleh Memoraphile @ You're Perfect Studio (https://opengameart.org/content/up-in-the-sky) | Lompat Awan: Musik latar |
 
 ---
@@ -63,7 +65,9 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural atau berlisensi 
 - **Tekstur Tirai Aurora (`T_Nexus_AuroraVeil.png`):** Dibuat untuk proyek ini secara prosedural via generator tekstur di `NexusBuilder.cs` (gradien tirai 256x256 dengan alpha 0 di semua tepi dan modulasi Perlin noise vertikal).
 - **Tekstur Lantai (`Tiles141`):** ambientCG (https://ambientcg.com/view?id=Tiles141), lisensi CC0 1.0 Universal. Digunakan pada lantai platform Nexus.
 - **Tekstur Batu Kasar (`Rock062`):** ambientCG (https://ambientcg.com/view?id=Rock062), lisensi CC0 1.0 Universal. Digunakan pada pilar portal, plinth, kios, dan pedestal Nexus.
-- **Presidential chibis (`PresidentialChibis.glb`):** Model 3D dibuat Pemilik dengan Tripo AI; lisensi mengikuti ketentuan akun Tripo Pemilik. Digunakan untuk avatar Wanderer dan NPC kios Nexus.
+- **Presidential chibis (`PresidentialChibis.glb`):** Model 3D dibuat Pemilik dengan Tripo AI; lisensi mengikuti ketentuan akun Tripo Pemilik. Digunakan untuk NPC kios Nexus.
+- **Chibi Wanderer (`ChibiWanderer.fbx`, `T_ChibiWanderer.png`):** Disalin dari proyek AR Pemilik (`prabwo.fbx`, `shaded.png`) atas permintaan Pemilik. Asal dan lisensi model aslinya belum tercatat; perlu dilengkapi Pemilik sebelum proyek dipublikasikan. Rig dan animasinya dibuat untuk proyek ini (`ChibiRigBuilder.cs`, `ChibiRig.cs`).
+- **Panorama Langit (`T_Nexus_Sky.jpg`):** Dibuat untuk proyek ini secara prosedural via `Art/Source~/generate_nexus_sky.py`.
 - **Model Lompat Awan (`Cloud_1..3`, `Gem_Blue`, `Gem_Pink`, `Star`, `Bouncer`):** Ultimate Platformer Pack oleh Quaternius (https://quaternius.itch.io/ultimate-platformer-pack), lisensi CC0 1.0 Universal. Untuk pijakan awan, kristal, dan pegas.
 - **Tekstur Partikel Lompat Awan (`T_Sky_*`):** Particle Pack oleh Kenney (https://opengameart.org/content/particle-pack-80-sprites), lisensi CC0 1.0 Universal. Untuk debu pantulan, serpihan, percikan, dan trail.
 - **Arena, Tembok, & Karakter:** Dibuat secara prosedural menggunakan Unity Primitive Meshes (Cylinder, Cube, Sphere) dengan shader Universal Render Pipeline (URP Lit / Simple Lit) untuk memastikan performa tinggi (< 300 draw calls) dan kompatibilitas tanpa dependensi eksternal berbayar.

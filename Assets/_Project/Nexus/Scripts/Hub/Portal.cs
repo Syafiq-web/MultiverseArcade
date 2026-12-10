@@ -138,7 +138,7 @@ namespace MultiverseArcade.Nexus.Hub
             else if (_info != null && _info.musicStem != null)
             {
                 targetClip = _info.musicStem;
-                targetVol = 0.6f;
+                targetVol = 0.4f; // lagu game dimaster lebih keras dari musik hub
                 targetMaxDist = MusicRadius;
             }
 

@@ -32,7 +32,7 @@ namespace MultiverseArcade.Nexus.Hub
         [Header("Return")]
         [SerializeField] private float _throwDuration = 0.55f;
         [SerializeField] private float _throwHeight = 0.7f;
-        [SerializeField] private float _coreGlanceSeconds = 1.5f;
+        [SerializeField] private float _coreGlanceSeconds = 2.6f;
 
         public bool IsPlaying { get; private set; }
         public RewardPanel RewardPanel => _rewardPanel;
@@ -157,16 +157,21 @@ namespace MultiverseArcade.Nexus.Hub
             save.restorationLevelSeen = level;
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
 
-            _camera.SetFramingTarget(_coreCrystal, 0.35f);
+            // Kamera sedang membelakangi Core (menghadap portal), jadi ia berbalik penuh lalu kembali.
+            Vector3 toCore = Flat(_coreCrystal.position - _wanderer.transform.position);
+            Vector3 eye = _wanderer.transform.position - toCore * 1.5f + Vector3.up * 2.6f;
+            Quaternion look = Quaternion.LookRotation(_coreCrystal.position + Vector3.down * 1.2f - eye);
             if (_restoration != null) _restoration.SetLevel(level, instant: false);
             Vector3 baseScale = _coreCrystal.localScale;
             yield return Animate(_coreGlanceSeconds, k =>
             {
+                float turn = Mathf.SmoothStep(0f, 1f, Ease.Clamp01Range(k, 0f, 0.25f)) * (1f - Mathf.SmoothStep(0f, 1f, Ease.Clamp01Range(k, 0.75f, 1f)));
+                _camera.SetOverride(eye, look, turn);
                 float pulse = Mathf.Sin(Ease.Clamp01Range(k, 0.15f, 0.6f) * Mathf.PI) * 0.35f;
                 _coreCrystal.localScale = baseScale * (1f + pulse);
             });
             _coreCrystal.localScale = baseScale;
-            _camera.SetFramingTarget(null, 0f);
+            _camera.ClearOverride();
             if (_hud != null) _hud.ShowToast($"Nexus pulih ke level {level}", 3f);
         }
 
