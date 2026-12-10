@@ -10,7 +10,7 @@
 ---
 
 ## 2. Aset Audio (Musik & Sound Effects)
-Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi bebas CC0 (Public Domain):
+Seluruh aset audio pada proyek ini dihasilkan secara prosedural atau berlisensi bebas CC0 (Public Domain):
 
 | Nama Aset | Jenis | Lisensi | URL Sumber / Generator | Digunakan Pada |
 |---|---|---|---|---|
@@ -36,6 +36,15 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi beb
 | `sfx_nexus_quickjump.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Buka Quick Jump |
 | `amb_nexus_drone.wav` | BGM Drone Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Ambience Hub Nexus (Bootstrap) |
 | `amb_portal_sealed.wav` | Ambience Portal | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Dengung Portal Sealed |
+| `sfx_sky_bounce_1..3.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Impact Sounds (https://kenney.nl/assets/impact-sounds), `impactSoft_medium_000..002` | Lompat Awan: Pantulan |
+| `sfx_sky_crumble.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Impact Sounds (https://kenney.nl/assets/impact-sounds), `impactPlank_medium_000` | Lompat Awan: Pijakan rapuh |
+| `sfx_sky_spring.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `maximize_006` | Lompat Awan: Pijakan pegas |
+| `sfx_sky_vanish.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `minimize_006` | Lompat Awan: Pijakan hilang |
+| `sfx_sky_crystal_1..2.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `glass_001..002` | Lompat Awan: Kristal |
+| `sfx_sky_countdown.ogg` | SFX UI | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `tick_001` | Lompat Awan: Hitung mundur |
+| `sfx_sky_start.ogg` | SFX UI | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `confirmation_001` | Lompat Awan: Mulai |
+| `sfx_sky_gameover.ogg` | SFX UI | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `error_006` | Lompat Awan: Game over |
+| `bgm_sky_up_in_the_sky.ogg` | Musik BGM | CC0 (Public Domain) | "Up in the Sky" oleh Memoraphile @ You're Perfect Studio (https://opengameart.org/content/up-in-the-sky) | Lompat Awan: Musik latar |
 
 ---
 
@@ -44,6 +53,7 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi beb
 |---|---|---|---|---|
 | Liberation Sans SDF | Red Hat / Unity Technologies | SIL Open Font License (OFL) v1.1 | https://github.com/liberationfonts | Seluruh Teks TextMesh Pro (Header, Card, Dialog, HUD) |
 | Cinzel Bold | Natanael Gama (NDISCOVER) | SIL Open Font License (OFL) v1.1 | https://github.com/NDISCOVER/Cinzel | Judul Nexus (Logo Title, Terminal, Prize Counter, RewardPanel, Preview Portal) |
+| Baloo 2 | Ek Type | SIL Open Font License (OFL) v1.1 | https://github.com/EkType/Baloo2 | HUD dan layar hasil Lompat Awan |
 
 ---
 
@@ -54,5 +64,7 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural / berlisensi beb
 - **Tekstur Lantai (`Tiles141`):** ambientCG (https://ambientcg.com/view?id=Tiles141), lisensi CC0 1.0 Universal. Digunakan pada lantai platform Nexus.
 - **Tekstur Batu Kasar (`Rock062`):** ambientCG (https://ambientcg.com/view?id=Rock062), lisensi CC0 1.0 Universal. Digunakan pada pilar portal, plinth, kios, dan pedestal Nexus.
 - **Presidential chibis (`PresidentialChibis.glb`):** Model 3D dibuat Pemilik dengan Tripo AI; lisensi mengikuti ketentuan akun Tripo Pemilik. Digunakan untuk avatar Wanderer dan NPC kios Nexus.
+- **Model Lompat Awan (`Cloud_1..3`, `Gem_Blue`, `Gem_Pink`, `Star`, `Bouncer`):** Ultimate Platformer Pack oleh Quaternius (https://quaternius.itch.io/ultimate-platformer-pack), lisensi CC0 1.0 Universal. Untuk pijakan awan, kristal, dan pegas.
+- **Tekstur Partikel Lompat Awan (`T_Sky_*`):** Particle Pack oleh Kenney (https://opengameart.org/content/particle-pack-80-sprites), lisensi CC0 1.0 Universal. Untuk debu pantulan, serpihan, percikan, dan trail.
 - **Arena, Tembok, & Karakter:** Dibuat secara prosedural menggunakan Unity Primitive Meshes (Cylinder, Cube, Sphere) dengan shader Universal Render Pipeline (URP Lit / Simple Lit) untuk memastikan performa tinggi (< 300 draw calls) dan kompatibilitas tanpa dependensi eksternal berbayar.
 - **Ikon UI & Gradient:** Prosedural Unity Canvas UGUI primitives & procedural sprites.
