@@ -206,6 +206,34 @@ namespace MultiverseArcade.Tests
         }
 
         [Test]
+        public void TopScores_KeepBestFivePerGameInOrder()
+        {
+            var data = new SaveData();
+            foreach (int s in new[] { 50, 300, 100, 0, 200, 400, 300 }) data.RecordScore("syafiq", s, "2026-12-10");
+            data.RecordScore("jaya", 7, "2026-12-10");
+
+            CollectionAssert.AreEqual(new[] { 400, 300, 300, 200, 100 }, data.GetTopScores("SYAFIQ").ConvertAll(e => e.score));
+            Assert.AreEqual(0, data.RecordScore("syafiq", 100, ""), "Skor yang tidak masuk lima besar tidak dicatat");
+            Assert.AreEqual(1, data.RecordScore("syafiq", 999, ""));
+            Assert.AreEqual(1, data.GetTopScores("jaya").Count, "Papan tiap game terpisah");
+
+            var loaded = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
+            Assert.AreEqual(5, loaded.GetTopScores("syafiq").Count);
+            Assert.AreEqual(999, loaded.GetTopScores("syafiq")[0].score);
+        }
+
+        [Test]
+        public void Migration_V3ToV4_SeedsBoardFromOldRecord()
+        {
+            var data = new SaveData { version = 3 };
+            data.highScores.Add(new GameHighScoreEntry("syafiq", 620));
+            Assert.IsTrue(SaveMigration.Migrate(data));
+            Assert.AreEqual(620, data.GetTopScores("syafiq")[0].score);
+            Assert.IsFalse(SaveMigration.Migrate(data));
+            Assert.AreEqual(1, data.topScores.Count);
+        }
+
+        [Test]
         public void Migration_V2ToV3_ResetsOnlyArenaClashProgress()
         {
             var data = new SaveData { version = 2, shards = 320, restorationLevelSeen = 1 };

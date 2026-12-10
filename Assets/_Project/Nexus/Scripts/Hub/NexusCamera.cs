@@ -25,8 +25,8 @@ namespace MultiverseArcade.Nexus.Hub
         [SerializeField, Range(0f, 1f)] private float _portalFraming = 0.18f;
 
         [Header("Title orbit")]
-        [SerializeField] private float _titleDistance = 24f;
-        [SerializeField] private float _titlePitch = 20f;
+        [SerializeField] private float _titleDistance = 27f;
+        [SerializeField] private float _titlePitch = 18f;
         [SerializeField] private float _titleOrbitSpeed = 4f;
 
         private readonly RaycastHit[] _hits = new RaycastHit[8];
@@ -172,7 +172,7 @@ namespace MultiverseArcade.Nexus.Hub
             float clear = FreeDistance(focus, rot * Vector3.back, _zoom);
             _clearance = dt <= 0f ? clear : Mathf.Lerp(_clearance, clear, Damp(clear < _clearance ? 24f : 5f, dt));
 
-            Vector3 pivot = Vector3.Lerp(focus, new Vector3(0f, 2.2f, 0f), _titleBlend);
+            Vector3 pivot = Vector3.Lerp(focus, new Vector3(0f, 2.5f, 0f), _titleBlend);
             float dist = Mathf.Lerp(Mathf.Min(_clearance, _zoom), _titleDistance, _titleBlend);
             Vector3 pos = pivot + rot * Vector3.back * dist;
             if (_overrideBlend > 0f)

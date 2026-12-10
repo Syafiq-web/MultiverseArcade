@@ -123,7 +123,7 @@ namespace MultiverseArcade.Tests
             yield return Seconds(0.35f);
             for (int i = 0; i < 4; i++) { yield return Seconds(0.07f); yield return Capture($"e3_run_{i}.png"); }
             w.MoveOverride = Vector2.zero;
-            w.Teleport(new Vector3(-7f, 0.05f, -3f), Quaternion.identity);
+            w.Teleport(new Vector3(-6f, 0.05f, -6f), Quaternion.identity);
             flow.Camera.SnapToTarget(Vector3.forward);
             w.MoveOverride = new Vector2(1f, 0f);
             yield return Seconds(0.4f);
@@ -138,8 +138,8 @@ namespace MultiverseArcade.Tests
                 yield return Seconds(1.2f);
                 yield return Capture($"e5_portal_{i + 1}.png");
             }
-            w.Teleport(new Vector3(-6.2f, 0.05f, -5.4f), Quaternion.Euler(0f, 220f, 0f));
-            flow.Camera.SnapToTarget(new Vector3(-1f, 0f, -1f));
+            w.Teleport(new Vector3(-10.2f, 0.05f, -3.2f), Quaternion.Euler(0f, 250f, 0f));
+            flow.Camera.SnapToTarget(new Vector3(-12.4f, 0f, -4f));
             yield return Seconds(1.2f);
             yield return Capture("e6_kiosk.png");
             SaveManager.FileNameOverride = null;

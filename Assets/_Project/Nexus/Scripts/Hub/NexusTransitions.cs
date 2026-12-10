@@ -157,7 +157,7 @@ namespace MultiverseArcade.Nexus.Hub
             save.restorationLevelSeen = level;
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
 
-            _camera.SetFramingTarget(_coreCrystal, 0.75f);
+            _camera.SetFramingTarget(_coreCrystal, 0.35f);
             if (_restoration != null) _restoration.SetLevel(level, instant: false);
             Vector3 baseScale = _coreCrystal.localScale;
             yield return Animate(_coreGlanceSeconds, k =>

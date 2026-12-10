@@ -193,8 +193,10 @@ namespace MultiverseArcade.Nexus.Hub
         private void ApplyColor(float intensity)
         {
             _mpb ??= new MaterialPropertyBlock();
-            Color baseColor = State == PortalState.Sealed || _info == null ? SealedColor : _info.themeColor;
-            Color emission = State == PortalState.Sealed ? Color.black : baseColor * (1.4f * intensity);
+            // Portal tersegel tetap gelap, tetapi warna dimensinya masih samar terlihat.
+            bool isSealed = State == PortalState.Sealed || _info == null;
+            Color baseColor = isSealed ? Color.Lerp(SealedColor, ThemeColor, 0.3f) : _info.themeColor;
+            Color emission = baseColor * (isSealed ? 0.28f : 1.4f * intensity);
 
             if (_surface != null)
             {
@@ -210,7 +212,7 @@ namespace MultiverseArcade.Nexus.Hub
             {
                 if (r == null) continue;
                 r.GetPropertyBlock(_mpb);
-                _mpb.SetColor(EmissionId, State == PortalState.Sealed ? Color.black : baseColor * (0.8f + _flash * 5f));
+                _mpb.SetColor(EmissionId, baseColor * (isSealed ? 0.35f : 0.8f + _flash * 5f));
                 r.SetPropertyBlock(_mpb);
             }
         }

@@ -13,13 +13,13 @@ namespace MultiverseArcade.Nexus.Hub
         private const float MaxStep = 1f / 20f;
 
         [Header("Movement")]
-        [SerializeField] private float _maxSpeed = 4.6f;
+        [SerializeField] private float _maxSpeed = 5.2f;
         [SerializeField] private float _accelTime = 0.11f;
         [SerializeField] private float _decelTime = 0.09f;
         [SerializeField] private float _turnTime = 0.085f;
         [SerializeField] private float _gravity = -25f;
         [Tooltip("Radius area jalan platform; pemain dijaga tetap di dalamnya.")]
-        [SerializeField] private float _walkRadius = 12f;
+        [SerializeField] private float _walkRadius = 16.8f;
 
         [Header("Visual")]
         [SerializeField] private Transform _visual;
