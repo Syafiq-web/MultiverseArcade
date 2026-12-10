@@ -19095,7 +19095,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Arena Clash 3D
+  m_text: Lompat Awan
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2cb4d854f13111e44acee345391907a9, type: 2}
   m_sharedMaterial: {fileID: -7689855615801834574, guid: 2cb4d854f13111e44acee345391907a9,
@@ -45727,7 +45727,7 @@ MonoBehaviour:
 
 
     Syafiq 
-    Lead, Nexus & Arena Clash 3D
+    Lead, Nexus & Lompat Awan
 
     Jaya  Game 2      Prima  Game 3
 

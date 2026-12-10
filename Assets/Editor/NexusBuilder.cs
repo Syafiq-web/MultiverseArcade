@@ -223,8 +223,8 @@ namespace MultiverseArcade.EditorTools
                 }
                 if (info.id == "syafiq" && (info.sigilThresholds == null || info.sigilThresholds.All(t => t <= 0)))
                 {
-                    // Arena Clash: skor = eliminasi tim x 100, maksimum 1000 (10 eliminasi).
-                    info.sigilThresholds = new[] { 300, 600, 1000 };
+                    // Lompat Awan: skor = ketinggian (m) + 25 per kristal.
+                    info.sigilThresholds = new[] { 150, 400, 1000 };
                     info.scoreLabel = "Points";
                 }
                 EditorUtility.SetDirty(info);
@@ -1122,7 +1122,7 @@ namespace MultiverseArcade.EditorTools
 
         private static string CreditsText() =>
             "<color=#E8C77A>Multiverse Arcade</color>  oleh tim syafiq moh PM\n\n" +
-            "Syafiq  Lead, Nexus & Arena Clash 3D\n" +
+            "Syafiq  Lead, Nexus & Lompat Awan\n" +
             "Jaya  Game 2      Prima  Game 3\n" +
             "Brili  Game 4      Risa  Game 5\n\n" +
             "<color=#8A8496>Aset: Kenney (CC0), audio prosedural (CC0), Liberation Sans (OFL).\n" +
