@@ -20,7 +20,7 @@ Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama be
 | M4 | Prize Counter, 8 kosmetik + Nexus Warden, Restorasi level 0-4, Terminal | Selesai, di `main` |
 | M5 | Art pass visual (SPK-001, selesai), audio (SPK-002, selesai), preview video portal | **Berjalan** |
 
-Lompat Awan (game Syafiq, pengganti Arena Clash) sudah melapor `GameResult` ke hub. Game Jaya, Prima, Brili, Risa: belum dimulai, portalnya tampil Sealed.
+Lompat Awan (game Syafiq, pengganti Arena Clash) sudah melapor `GameResult` ke hub. Nyebrang (game Risa) masuk lewat PR #1 pada 2026-12-11. Game Jaya, Prima, Brili: belum dimulai, portalnya tampil Sealed.
 
 ## 3. Pekerjaan yang Sedang Berjalan
 
@@ -46,7 +46,7 @@ SPK-001 (art pass visual Nexus) berstatus DONE: lantai dan batu bertekstur CC0, 
 1. ~~Builder tidak deterministik~~ **Selesai 2026-12-03:** profile memakai ulang komponen, material aditif memakai `_Blend = 2`. Antar build kini hanya `Nexus.unity` yang berubah (wajar, scene dibuat ulang).
 2. ~~Pembersihan menu lama~~ **Selesai 2026-12-03:** scene `MainMenu`/`GameSelection`/`Loading`, 5 script UI menu, dan builder lama (`MultiverseHubBuilder`, `MultiverseArcadeBuilder`, `MultiverseArcadeSetup`) dihapus. `NexusBuilder` adalah satu-satunya builder hub; GameRegistry, GameInfo, dan Bootstrap adalah aset di git.
 3. ~~SPK-002 Audio Nexus~~ **Selesai 2026-12-03**, cek telinga Pemilik lolos.
-4. **[Pemilik memutuskan] Konsolidasi game Syafiq.** Ada dua sistem paralel di `Assets/Games/Syafiq/`: Arena Clash (`Scripts/`, sesuai GDD v2.0, terhubung ke hub) dan BrawlBase (`BrawlBase/`, tidak terhubung ke hub, memakai nama karakter Brawl Stars). Rekomendasi Mandor: Arena Clash sebagai fondasi, porting fitur terbaik BrawlBase, ganti nama karakter ke hero GDD.
+4. ~~Konsolidasi game Syafiq~~ **Selesai 2026-12-11:** Pemilik memilih mengganti konsep menjadi Lompat Awan; seluruh kode dan aset Arena Clash serta BrawlBase dihapus (DEC-013). Catatan lama: Ada dua sistem paralel di `Assets/Games/Syafiq/`: Arena Clash (`Scripts/`, sesuai GDD v2.0, terhubung ke hub) dan BrawlBase (`BrawlBase/`, tidak terhubung ke hub, memakai nama karakter Brawl Stars). Rekomendasi Mandor: Arena Clash sebagai fondasi, porting fitur terbaik BrawlBase, ganti nama karakter ke hero GDD.
 5. **[Antigravity] Template game anggota:** scene contoh + `GameEntry` yang mengimplementasikan `IArcadeGame` + contoh `RaiseGameResult`, supaya Jaya, Prima, Brili, Risa bisa mulai.
 6. **Preview video portal** (`GameInfo.previewClip`), satu VideoPlayer aktif untuk portal terdekat (GDD 7.3).
 

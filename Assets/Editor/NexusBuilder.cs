@@ -216,12 +216,6 @@ namespace MultiverseArcade.EditorTools
 
             foreach (var info in registry.games)
             {
-                // Arena Clash sudah memakai BGM ini; dicatat sebagai musicStem agar portal dan game memakai sumber yang sama.
-                if (info != null && info.id == "syafiq" && info.musicStem == null)
-                {
-                    info.musicStem = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/bgm_arcade_action.wav");
-                    EditorUtility.SetDirty(info);
-                }
                 if (info == null || !string.IsNullOrEmpty(info.ownerName)) continue;
                 if (defaults.TryGetValue(info.id, out var d))
                 {

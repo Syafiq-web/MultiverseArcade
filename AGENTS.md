@@ -62,7 +62,7 @@ Mandor menulis SPK  ->  Tukang kerja di branch agy/<nomor-SPK>  ->  Tukang test 
 
 - **Unity 2022.3.62f3**, URP 14, TextMeshPro, AI Navigation. Input: Input Manager lama (`Input.GetAxis`), keputusan DEC-001.
 - **Scene:** `Bootstrap` (index 0, manager global DontDestroyOnLoad) -> `Nexus` (hub 3D) -> `Game_<Nama>`.
-- **Kontrak game anggota:** `IArcadeGame` + satu panggilan `EventBus.RaiseGameResult(new GameResult{...})` di akhir match. Contoh: `Assets/Games/Syafiq/Scripts/Match/ArenaMatchManager.cs`.
+- **Kontrak game anggota:** `IArcadeGame` + satu panggilan `EventBus.RaiseGameResult(new GameResult{...})` di akhir match. Contoh: `Assets/Games/Syafiq/Scripts/SkyJump/SkyJumpGame.cs`.
 - **Desain lengkap:** `docs/GDD_v3_Nexus.md` (hub dan meta-layer), `docs/Multiverse_Arcade_GDD_v2.0.txt` (standar tim).
 - **Assembly:** `MultiverseArcade.Core` <- `MultiverseArcade.Nexus` <- `MultiverseArcade.Editor`. Game anggota hanya boleh mereferensi `Core`.
 

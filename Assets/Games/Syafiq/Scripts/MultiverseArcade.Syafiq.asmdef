@@ -4,7 +4,6 @@
     "references": [
         "MultiverseArcade.Core",
         "Unity.TextMeshPro",
-        "Unity.AI.Navigation",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"
     ],

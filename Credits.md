@@ -1,7 +1,7 @@
 # Credits & Lisensi Aset — Multiverse Arcade
 
 ## 1. Tim Pengembang
-- **Syafiq** — Lead Developer, Arsitektur Sistem Global & Pengembang Game 1 (Arena Clash 3D)
+- **Syafiq** — Lead Developer, Arsitektur Sistem Global & Pengembang Game 1 (Lompat Awan)
 - **Jaya** — Game Developer (Game 2)
 - **Prima** — Game Developer (Game 3)
 - **Brili** — Game Developer (Game 4)
@@ -14,15 +14,8 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural atau berlisensi 
 
 | Nama Aset | Jenis | Lisensi | URL Sumber / Generator | Digunakan Pada |
 |---|---|---|---|---|
-| `bgm_arcade_action.wav` | Musik BGM | CC0 (Public Domain) | Procedural Synthwave Synthesis | Main Menu, Game Selection, Arena Clash 3D |
 | `sfx_ui_click.wav` | SFX UI | CC0 (Public Domain) | Procedural Frequency Sweep Generator | Seluruh Tombol UI (Play, Settings, Back, Pause) |
 | `sfx_ui_hover.wav` | SFX UI | CC0 (Public Domain) | Procedural Frequency Sweep Generator | Hover Tombol UI |
-| `sfx_laser_shoot.wav` | SFX Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Tembakan Plasma Rifle & Shotgun |
-| `sfx_enemy_hit.wav` | SFX Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Respon Tertembak Zombie |
-| `sfx_player_hurt.wav` | SFX Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Respon Kerusakan Player |
-| `sfx_explosion.wav` | SFX Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Kematian Zombie & Slime Splatter |
-| `sfx_game_over.wav` | SFX UI/Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Layar Game Over |
-| `sfx_weapon_switch.wav` | SFX Gameplay | CC0 (Public Domain) | Procedural Sound Generator | Ganti Senjata (Plasma Rifle / Shotgun) |
 | `sfx_nexus_dive.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Portal Dive |
 | `sfx_nexus_blink.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Transisi Blink |
 | `sfx_nexus_land.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Mendarat di Nexus |
@@ -70,5 +63,4 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural atau berlisensi 
 - **Panorama Langit (`T_Nexus_Sky.jpg`):** Dibuat untuk proyek ini secara prosedural via `Art/Source~/generate_nexus_sky.py`.
 - **Model Lompat Awan (`Cloud_1..3`, `Gem_Blue`, `Gem_Pink`, `Star`, `Bouncer`):** Ultimate Platformer Pack oleh Quaternius (https://quaternius.itch.io/ultimate-platformer-pack), lisensi CC0 1.0 Universal. Untuk pijakan awan, kristal, dan pegas.
 - **Tekstur Partikel Lompat Awan (`T_Sky_*`):** Particle Pack oleh Kenney (https://opengameart.org/content/particle-pack-80-sprites), lisensi CC0 1.0 Universal. Untuk debu pantulan, serpihan, percikan, dan trail.
-- **Arena, Tembok, & Karakter:** Dibuat secara prosedural menggunakan Unity Primitive Meshes (Cylinder, Cube, Sphere) dengan shader Universal Render Pipeline (URP Lit / Simple Lit) untuk memastikan performa tinggi (< 300 draw calls) dan kompatibilitas tanpa dependensi eksternal berbayar.
 - **Ikon UI & Gradient:** Prosedural Unity Canvas UGUI primitives & procedural sprites.
