@@ -111,6 +111,8 @@ namespace MultiverseArcade.Syafiq.SkyJump
                 }
                 f.Body.position = new Vector3(cam.x + f.Offset.x, cam.y + f.Offset.y, Depth);
                 if (!f.IsPlane) Flap(f.Body);
+                // Saat kamera melesat (roket), jejak asap akan tertarik jadi garis panjang; hentikan dulu.
+                else if (dt > 0f && rise / dt > 4f) f.Body.GetComponentInChildren<TrailRenderer>().Clear();
                 _flyers[i] = f;
             }
 

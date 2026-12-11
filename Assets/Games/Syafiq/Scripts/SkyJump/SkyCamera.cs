@@ -90,7 +90,8 @@ namespace MultiverseArcade.Syafiq.SkyJump
         private void ApplySky(Color sky)
         {
             _camera.backgroundColor = sky;
-            Tint(_wallRenderers, Color.Lerp(sky, Color.white, 0.1f));
+            // Dinding sewarna langit: tetap menutupi Nimbo saat pindah sisi, tapi tepinya tidak terlihat sebagai garis.
+            Tint(_wallRenderers, sky);
             Tint(_bankRenderers, Color.Lerp(sky, Color.white, 0.28f));
         }
 

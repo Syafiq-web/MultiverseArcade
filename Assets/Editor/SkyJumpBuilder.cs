@@ -122,8 +122,12 @@ namespace MultiverseArcade.EditorTools
             var clouds = new List<Transform>();
             var bankRenderers = new List<Renderer>();
             var bankRoot = new GameObject("CloudBanks").transform;
-            const int rows = 14;
-            const float step = 1.3f;
+            // Tepi awan: satu gumpalan besar per baris, kadang ditemani gumpalan kecil yang menjorok ke dalam.
+            // Ukuran, jarak, dan kedalaman diacak tetap (seed) supaya tidak terlihat seperti tumpukan bata.
+            const int rows = 8;
+            const float step = 2.6f;
+            var rng = new System.Random(7);
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             foreach (float side in new[] { -1f, 1f })
             {
                 var wall = Prim(PrimitiveType.Quad, "Wall", go.transform,
@@ -131,14 +135,21 @@ namespace MultiverseArcade.EditorTools
                 walls.Add(wall.GetComponent<Renderer>());
                 for (int i = 0; i < rows; i++)
                 {
-                    float jitter = Mathf.Sin(i * 2.4f + side) * 0.35f;
-                    Transform cloud = Model($"Cloud_{i % 3 + 1}", "BankCloud", bankRoot, new Vector3(5f, 1.9f, 1.8f), bankMat);
-                    cloud.position = new Vector3(side * (9.7f + jitter), -5f + i * step, -2f);
-                    // Gumpalan kecil menghadap ke dalam, supaya tepinya terbaca sebagai awan.
-                    if (side > 0f) cloud.rotation = Quaternion.Euler(0f, 180f, 0f);
-                    clouds.Add(cloud);
-                    bankRenderers.AddRange(cloud.GetComponentsInChildren<Renderer>());
+                    float y = -5f + i * step + R(-0.5f, 0.5f);
+                    float scale = R(0.85f, 1.25f);
+                    AddBank(side, new Vector3(side * R(10.2f, 10.9f), y, R(-2.2f, -1.6f)), new Vector3(6f, 2.3f, 2f) * scale);
+                    if (rng.NextDouble() < 0.55)
+                        AddBank(side, new Vector3(side * R(8.1f, 8.6f), y + R(-0.9f, 0.4f), -2.4f), new Vector3(2.6f, 1.1f, 1.2f) * R(0.8f, 1.15f));
                 }
+            }
+
+            void AddBank(float side, Vector3 position, Vector3 size)
+            {
+                Transform cloud = Model($"Cloud_{rng.Next(1, 4)}", "BankCloud", bankRoot, size, bankMat);
+                cloud.position = position;
+                cloud.rotation = Quaternion.Euler(0f, side > 0f ? 180f : 0f, 0f);
+                clouds.Add(cloud);
+                bankRenderers.AddRange(cloud.GetComponentsInChildren<Renderer>());
             }
 
             var sky = go.AddComponent<SkyCamera>();
