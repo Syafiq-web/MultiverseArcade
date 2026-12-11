@@ -29,6 +29,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
         private float _nextCrystalY;
         private float _nextRocketY;
         private float _rescueY = -1f;
+        // Pijakan cadangan terakhir; pijakan berikutnya juga harus terjangkau dari sini, supaya tidak ada jalan buntu.
+        private float _sideX;
+        private bool _hasSide;
 
         public IReadOnlyList<Platform> Platforms => _platforms;
 
@@ -50,6 +53,7 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _nextCrystalY = Range(10f, 18f);
             _nextRocketY = SkyJumpRules.RocketFrom + Range(5f, 40f);
             _rescueY = -1f;
+            _hasSide = false;
 
             AddPlatform(PlatformKind.Normal, new Vector3(0f, 0f, 0f), 4.5f, 0f);
             Fill(viewTop);
@@ -128,6 +132,7 @@ namespace MultiverseArcade.Syafiq.SkyJump
                 // y >= _rescueY berarti jaraknya dari pijakan terakhir tidak melebihi jarak normal.
                 float rescueY = Mathf.Max(_rescueY, altitude + 0.5f);
                 _rescueY = -1f;
+                _hasSide = false;
                 AddPlatform(PlatformKind.Normal, new Vector3(0f, rescueY, 0f), SkyJumpRules.WrapX * 2f, 0f);
                 return;
             }
@@ -137,18 +142,31 @@ namespace MultiverseArcade.Syafiq.SkyJump
             float amplitude = kind == PlatformKind.Moving ? Range(1.2f, 1.9f) : 0f;
 
             float edge = SkyJumpRules.HalfWidth - width * 0.5f - amplitude;
-            float reach = SkyJumpRules.SafeReach(rise) - amplitude - _lastAmplitude;
-            float x = Range(Mathf.Max(-edge, _lastX - reach), Mathf.Min(edge, _lastX + reach));
+            float reach = Mathf.Min(SkyJumpRules.SafeReach(rise), SkyJumpRules.MaxStepX) - amplitude - _lastAmplitude;
+            float lo = Mathf.Max(-edge, _lastX - reach), hi = Mathf.Min(edge, _lastX + reach);
+            if (_hasSide && Mathf.Max(lo, _sideX - reach) <= Mathf.Min(hi, _sideX + reach))
+            {
+                lo = Mathf.Max(lo, _sideX - reach);
+                hi = Mathf.Min(hi, _sideX + reach);
+            }
+            float x = Range(lo, hi);
             float fromX = _lastX;
             AddPlatform(kind, new Vector3(x, y, 0f), width, amplitude);
 
             // Pijakan cadangan di sisi seberang: banyak di awal supaya ramah, habis di ketinggian 300 m.
+            // Jaraknya dibatasi agar dari pijakan utama maupun cadangan selalu ada jalan naik.
             float extraChance = Mathf.Lerp(0.55f, 0f, Mathf.InverseLerp(0f, 300f, y));
+            _hasSide = false;
             if (amplitude <= 0f && Range(0f, 1f) < extraChance)
             {
-                float sideX = x > 0f ? Range(-edge, x - width - 1f) : Range(x + width + 1f, edge);
+                float side = x > 0f ? -1f : 1f;
+                float sideX = x + side * Range(width + 0.6f, SkyJumpRules.MaxStepX * 0.65f);
                 if (Mathf.Abs(sideX) <= edge)
-                    Place(PlatformKind.Normal, new Vector3(sideX, y + Range(-0.3f, 0.3f), 0f), width, 0f);
+                {
+                    Place(PlatformKind.Normal, new Vector3(sideX, y + Range(0f, 0.3f), 0f), width, 0f);
+                    _sideX = sideX;
+                    _hasSide = true;
+                }
             }
 
             if (y >= _nextRocketY && kind == PlatformKind.Normal)
