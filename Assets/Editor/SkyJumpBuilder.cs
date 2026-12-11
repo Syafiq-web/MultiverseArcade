@@ -28,6 +28,7 @@ namespace MultiverseArcade.EditorTools
         private const string AudioDir = Root + "/Audio/SkyJump";
         private const string MaterialDir = Root + "/Materials/SkyJump";
         private const string FontDir = Root + "/Fonts/SkyJump";
+        private const string TextureDir = Root + "/Textures/SkyJump";
         private const string Unlit = "Universal Render Pipeline/Unlit";
         private const float CameraDistance = 21f;
 
@@ -65,12 +66,15 @@ namespace MultiverseArcade.EditorTools
             JumperController jumper = BuildNimbo();
             PlatformSpawner spawner = BuildSpawner();
             SkyJumpHUD hud = BuildHud();
+            SkyEffects effects = BuildEffects(jumper.transform);
+            SkyBackdrop backdrop = BuildBackdrop(cam);
 
             var game = new GameObject("SkyJumpGame").AddComponent<SkyJumpGame>();
             game.Configure(jumper, spawner, cam, hud);
+            game.ConfigureEffects(effects, backdrop);
             game.ConfigureAudio(
                 new[] { Clip("sfx_sky_bounce_1"), Clip("sfx_sky_bounce_2"), Clip("sfx_sky_bounce_3") },
-                Clip("sfx_sky_spring"), Clip("sfx_sky_vanish"),
+                Clip("sfx_sky_spring"), Clip("sfx_sky_vanish"), Clip("sfx_sky_crumble"),
                 new[] { Clip("sfx_sky_crystal_1"), Clip("sfx_sky_crystal_2") },
                 Clip("sfx_sky_countdown"), Clip("sfx_sky_start"), Clip("sfx_sky_gameover"));
 
@@ -123,13 +127,13 @@ namespace MultiverseArcade.EditorTools
             foreach (float side in new[] { -1f, 1f })
             {
                 var wall = Prim(PrimitiveType.Quad, "Wall", go.transform,
-                    new Vector3(side * 16f, 0f, CameraDistance - 1.5f), new Vector3(20f, 30f, 1f), wallMat);
+                    new Vector3(side * 18f, 0f, CameraDistance - 1.5f), new Vector3(20f, 30f, 1f), wallMat);
                 walls.Add(wall.GetComponent<Renderer>());
                 for (int i = 0; i < rows; i++)
                 {
                     float jitter = Mathf.Sin(i * 2.4f + side) * 0.35f;
                     Transform cloud = Model($"Cloud_{i % 3 + 1}", "BankCloud", bankRoot, new Vector3(5f, 1.9f, 1.8f), bankMat);
-                    cloud.position = new Vector3(side * (7.9f + jitter), -5f + i * step, -2f);
+                    cloud.position = new Vector3(side * (9.7f + jitter), -5f + i * step, -2f);
                     // Gumpalan kecil menghadap ke dalam, supaya tepinya terbaca sebagai awan.
                     if (side > 0f) cloud.rotation = Quaternion.Euler(0f, 180f, 0f);
                     clouds.Add(cloud);
@@ -237,6 +241,189 @@ namespace MultiverseArcade.EditorTools
             return spawner;
         }
 
+        // ---------------------------------------------------------------- Efek dan latar
+
+        private static SkyEffects BuildEffects(Transform nimbo)
+        {
+            var root = new GameObject("Effects");
+            ParticleSystem puff = Burst("Puff", root.transform, "T_Sky_circle_05", 0.55f, 2.6f, 0f, false);
+            ParticleSystem debris = Burst("Debris", root.transform, "T_Sky_circle_05", 0.9f, 0.6f, 1.4f, false);
+            ParticleSystem sparks = Burst("Sparks", root.transform, "T_Sky_star_06", 0.5f, 1.2f, 0.9f, true);
+            ParticleSystem glitter = Burst("Glitter", root.transform, "T_Sky_star_06", 0.55f, 3f, 0f, true);
+
+            // Asap roket: dipancarkan terus dari bawah Nimbo selama roket menyala.
+            ParticleSystem trail = Burst("RocketTrail", nimbo, "T_Sky_circle_05", 0.7f, 0.8f, -0.2f, false);
+            trail.transform.localPosition = new Vector3(0f, -0.3f, 0.4f);
+            var main = trail.main;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(1.3f, 1.9f);
+            main.startColor = new Color(1f, 0.95f, 0.88f);
+            var emission = trail.emission;
+            emission.enabled = false;
+            emission.rateOverTime = 90f;
+            var shape = trail.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 14f;
+            shape.radius = 0.12f;
+            shape.rotation = new Vector3(90f, 0f, 0f);
+            var size = trail.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.8f));
+
+            var fx = root.AddComponent<SkyEffects>();
+            fx.Configure(puff, debris, sparks, glitter, trail, new[] { Hex("FFFFFF"), Hex("A9D6F7"), Hex("FFE3A3"), Hex("E8A9DD") });
+            return fx;
+        }
+
+        /// <param name="gravity">Pengali gravitasi; negatif membuat partikel melayang naik.</param>
+        private static ParticleSystem Burst(string name, Transform parent, string texture, float lifetime, float drag, float gravity, bool additive)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = true;
+            main.loop = true;
+            main.maxParticles = 200;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.75f, lifetime);
+            main.startSpeed = 0f;
+            main.gravityModifier = gravity;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var limit = ps.limitVelocityOverLifetime;
+            limit.enabled = true;
+            limit.limit = 0f;
+            limit.dampen = Mathf.Clamp01(drag * 0.06f);
+            limit.drag = drag;
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            color.color = grad;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.35f));
+            var rotation = ps.rotationOverLifetime;
+            rotation.enabled = true;
+            rotation.z = new ParticleSystem.MinMaxCurve(-2f, 2f);
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = ParticleMaterial($"M_Fx_{name}", texture, additive);
+            r.sortingFudge = -10f;
+            return ps;
+        }
+
+        private static Material ParticleMaterial(string name, string texture, bool additive)
+        {
+            string path = $"{MaterialDir}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetFloat("_Surface", 1f);
+            // 0 = alpha biasa untuk debu dan serpihan, 2 = aditif untuk kilau yang bercahaya.
+            mat.SetFloat("_Blend", additive ? 2f : 0f);
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            mat.SetTexture("_BaseMap", ParticleTexture($"{TextureDir}/{texture}.png"));
+            // Tekstur abu-abu (puncak sekitar 80%); dinaikkan sedikit agar debu dan asap tampak putih bersih.
+            mat.SetColor("_BaseColor", additive ? Color.white : new Color(1.25f, 1.25f, 1.25f, 1f));
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>Tekstur Kenney berlatar hitam tanpa alpha; terangnya dijadikan alpha supaya tepinya lembut.</summary>
+        private static Texture2D ParticleTexture(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.alphaSource != TextureImporterAlphaSource.FromGrayScale)
+            {
+                importer.alphaSource = TextureImporterAlphaSource.FromGrayScale;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+            return Load<Texture2D>(path);
+        }
+
+        private static SkyBackdrop BuildBackdrop(SkyCamera cam)
+        {
+            var root = new GameObject("Backdrop");
+
+            // Burung: siluet ungu tua, sayap berengsel di badan agar bisa dikepakkan.
+            Material birdMat = Mat("M_Sky_Bird", Hex("4A3B6E"), Unlit);
+            Transform flock = Empty("FlockTemplate", root.transform, Vector3.zero);
+            Vector2[] slots = { new Vector2(0f, 0f), new Vector2(-0.9f, -0.45f), new Vector2(-1.8f, -0.9f), new Vector2(-0.9f, 0.5f), new Vector2(-1.8f, 1f) };
+            foreach (Vector2 slot in slots)
+            {
+                Transform bird = Empty("Bird", flock, new Vector3(slot.x, slot.y, 0f));
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    Transform hinge = Empty(s < 0f ? "WingL" : "WingR", bird, Vector3.zero);
+                    Prim(PrimitiveType.Cube, "Feathers", hinge, new Vector3(s * 0.26f, 0f, 0f), new Vector3(0.5f, 0.05f, 0.16f), birdMat);
+                }
+                Prim(PrimitiveType.Sphere, "Body", bird, Vector3.zero, new Vector3(0.32f, 0.13f, 0.13f), birdMat);
+            }
+            flock.gameObject.SetActive(false);
+
+            // Pesawat kecil di kejauhan dengan garis asap putih di belakangnya.
+            Material planeMat = Mat("M_Sky_Plane", Hex("F4F1FA"));
+            Material planeStripe = Mat("M_Sky_PlaneStripe", Hex("E07A5F"));
+            Transform plane = Empty("PlaneTemplate", root.transform, Vector3.zero);
+            var fuselage = Prim(PrimitiveType.Capsule, "Body", plane, Vector3.zero, new Vector3(0.28f, 0.95f, 0.28f), planeMat);
+            fuselage.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            Prim(PrimitiveType.Cube, "Wing", plane, new Vector3(0.05f, 0f, 0f), new Vector3(0.34f, 0.05f, 1.6f), planeMat);
+            Prim(PrimitiveType.Cube, "Tail", plane, new Vector3(-0.78f, 0.22f, 0f), new Vector3(0.22f, 0.38f, 0.05f), planeStripe);
+            Prim(PrimitiveType.Cube, "Stripe", plane, new Vector3(0.1f, 0.02f, -0.15f), new Vector3(1.2f, 0.06f, 0.02f), planeStripe);
+            var contrail = Empty("Contrail", plane, new Vector3(-0.9f, 0f, 0f)).gameObject.AddComponent<TrailRenderer>();
+            contrail.time = 2.4f;
+            contrail.widthCurve = AnimationCurve.Linear(0f, 0.18f, 1f, 0.45f);
+            contrail.minVertexDistance = 0.2f;
+            contrail.sharedMaterial = ParticleMaterial("M_Fx_Contrail", "T_Sky_circle_05", false);
+            var trailColor = new Gradient();
+            trailColor.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0f, 1f) });
+            contrail.colorGradient = trailColor;
+            plane.gameObject.SetActive(false);
+
+            // Bintang: anak kamera, ditabur saat main dan memudar masuk menurut ketinggian.
+            var starGo = new GameObject("Stars");
+            starGo.transform.SetParent(cam.transform, false);
+            starGo.transform.localPosition = new Vector3(0f, 0f, 55f);
+            var stars = starGo.AddComponent<ParticleSystem>();
+            stars.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = stars.main;
+            main.playOnAwake = true;
+            main.loop = true;
+            main.maxParticles = 200;
+            main.startSpeed = 0f;
+            main.startLifetime = 100000f;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            var emission = stars.emission;
+            emission.rateOverTime = 0f;
+            var shape = stars.shape;
+            shape.enabled = false;
+            var starRenderer = starGo.GetComponent<ParticleSystemRenderer>();
+            starRenderer.sharedMaterial = ParticleMaterial("M_Fx_Stars", "T_Sky_star_06", true);
+
+            var backdrop = root.AddComponent<SkyBackdrop>();
+            backdrop.Configure(cam, flock, plane, stars);
+            return backdrop;
+        }
+
         // ---------------------------------------------------------------- UI
 
         private static SkyJumpHUD BuildHud()
@@ -253,9 +440,15 @@ namespace MultiverseArcade.EditorTools
             var play = Group("Play", go.transform);
             var score = Text("Score", play.transform, "0", 104f, Color.white, top, new Vector2(0f, -78f), new Vector2(700f, 120f));
             var details = Text("Details", play.transform, "", 34f, Hex("FFF1DC"), top, new Vector2(0f, -150f), new Vector2(700f, 50f));
-            var message = Text("Message", play.transform, "", 72f, Color.white, top, new Vector2(0f, -250f), new Vector2(1000f, 150f));
+            // Status (kiri) dan bonus (kanan) menempel di samping skor; posisinya diatur SkyJumpHUD tiap frame.
+            var status = Text("Status", play.transform, "", 58f, Color.white, top, new Vector2(-120f, -78f), new Vector2(560f, 100f));
+            status.rectTransform.pivot = new Vector2(1f, 0.5f);
+            status.alignment = TextAlignmentOptions.Right;
+            var bonus = Text("Bonus", play.transform, "", 64f, Hex("FFE07A"), top, new Vector2(120f, -78f), new Vector2(420f, 100f));
+            bonus.rectTransform.pivot = new Vector2(0f, 0.5f);
+            bonus.alignment = TextAlignmentOptions.Left;
             // Garis tepi gelap: teks putih tetap terbaca saat awan putih lewat di belakangnya.
-            foreach (var t in new[] { score, details, message }) t.fontSharedMaterial = OutlineMaterial();
+            foreach (var t in new[] { score, details, status, bonus }) t.fontSharedMaterial = OutlineMaterial();
 
             var result = Group("Result", go.transform);
             result.alpha = 0f;
@@ -275,7 +468,7 @@ namespace MultiverseArcade.EditorTools
             Button exit = MakeButton("Exit", card, "Kembali ke Nexus", new Vector2(0f, -275f), Hex("E9DFF5"), ink);
 
             var hud = go.AddComponent<SkyJumpHUD>();
-            hud.Configure(play, score, details, message, result, card, title, total, info, replay, exit);
+            hud.Configure(play, score, details, status, bonus, result, card, title, total, info, replay, exit);
             return hud;
         }
 

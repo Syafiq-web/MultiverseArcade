@@ -29,6 +29,7 @@ namespace MultiverseArcade.Syafiq.SkyJump
         public float HalfHeight => Mathf.Tan(_camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * -transform.position.z;
         public float Bottom => transform.position.y - HalfHeight;
         public float Top => transform.position.y + HalfHeight;
+        public float Altitude => transform.position.y - StartY;
 
         public void Configure(Camera cam, Color[] skyColors, Transform[] bankClouds, float bankSpan,
             Renderer[] bankRenderers, Renderer[] wallRenderers)

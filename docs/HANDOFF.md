@@ -20,7 +20,7 @@ Multiverse Arcade adalah hub Unity 2022.3 (URP) untuk lima game tim. Hub lama be
 | M4 | Prize Counter, 8 kosmetik + Nexus Warden, Restorasi level 0-4, Terminal | Selesai, di `main` |
 | M5 | Art pass visual (SPK-001, selesai), audio (SPK-002, selesai), preview video portal | **Berjalan** |
 
-Lompat Awan (game Syafiq, pengganti Arena Clash) sudah melapor `GameResult` ke hub. Nyebrang (game Risa) masuk lewat PR #1 pada 2026-12-11. Game Jaya, Prima, Brili: belum dimulai, portalnya tampil Sealed.
+Lompat Awan (game Syafiq, pengganti Arena Clash) sudah melapor `GameResult` ke hub. Revisi 2026-12-11: partikel pantulan, latar burung, pesawat, dan bintang (`SkyBackdrop`), area main lebih lebar, pesan pindah ke baris skor. Nyebrang (game Risa) masuk lewat PR #1 pada 2026-12-11. Game Jaya, Prima, Brili: belum dimulai, portalnya tampil Sealed.
 
 ## 3. Pekerjaan yang Sedang Berjalan
 

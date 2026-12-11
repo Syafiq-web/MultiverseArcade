@@ -22,11 +22,14 @@ namespace MultiverseArcade.Syafiq.SkyJump
         [SerializeField] private PlatformSpawner _spawner;
         [SerializeField] private SkyCamera _camera;
         [SerializeField] private SkyJumpHUD _hud;
+        [SerializeField] private SkyEffects _effects;
+        [SerializeField] private SkyBackdrop _backdrop;
 
         [Header("Suara")]
         [SerializeField] private AudioClip[] _bounceClips;
         [SerializeField] private AudioClip _springClip;
         [SerializeField] private AudioClip _vanishClip;
+        [SerializeField] private AudioClip _crumbleClip;
         [SerializeField] private AudioClip[] _crystalClips;
         [SerializeField] private AudioClip _countClip;
         [SerializeField] private AudioClip _startClip;
@@ -49,6 +52,7 @@ namespace MultiverseArcade.Syafiq.SkyJump
         public int Score => SkyJumpRules.Score(_bestAltitude, Crystals);
         public JumperController Jumper => _jumper;
         public PlatformSpawner Spawner => _spawner;
+        public SkyBackdrop Backdrop => _backdrop;
 
         public void Configure(JumperController jumper, PlatformSpawner spawner, SkyCamera cam, SkyJumpHUD hud)
         {
@@ -58,9 +62,16 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _hud = hud;
         }
 
-        public void ConfigureAudio(AudioClip[] bounce, AudioClip spring, AudioClip vanish, AudioClip[] crystal,
+        public void ConfigureEffects(SkyEffects effects, SkyBackdrop backdrop)
+        {
+            _effects = effects;
+            _backdrop = backdrop;
+        }
+
+        public void ConfigureAudio(AudioClip[] bounce, AudioClip spring, AudioClip vanish, AudioClip crumble, AudioClip[] crystal,
             AudioClip count, AudioClip start, AudioClip gameOver)
         {
+            _crumbleClip = crumble;
             _bounceClips = bounce;
             _springClip = spring;
             _vanishClip = vanish;
@@ -105,6 +116,8 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _spawner.ResetRun(seed, _camera.Top);
             _jumper.ResetTo(Vector3.zero);
             _hud.ResetRun();
+            _effects.Clear();
+            _backdrop.ResetRun();
             _hud.ShowHint("Geser mouse atau tekan A / D");
             CaptureMouse(true);
         }
@@ -141,7 +154,7 @@ namespace MultiverseArcade.Syafiq.SkyJump
             if (count != _countShown && count > 0)
             {
                 _countShown = count;
-                _hud.ShowMessage(count.ToString(), 1.8f);
+                _hud.ShowMessage($"Siap {count}", 1.1f);
                 Play(_countClip, 0.7f);
             }
             _timer -= dt;
@@ -157,6 +170,7 @@ namespace MultiverseArcade.Syafiq.SkyJump
         {
             _duration += dt;
             _jumper.Tick(dt, _spawner);
+            _effects.SetTrail(_jumper.InRocket);
             _bestAltitude = Mathf.Max(_bestAltitude, _jumper.Altitude);
 
             // Titik ambil di tengah badan, bukan di telapak kaki.
@@ -180,26 +194,34 @@ namespace MultiverseArcade.Syafiq.SkyJump
             if (kind == PickupKind.Crystal)
             {
                 Crystals++;
-                _hud.ShowMessage($"+{SkyJumpRules.CrystalPoints}");
+                _hud.ShowBonus(SkyJumpRules.CrystalPoints);
+                _effects.Crystal(_jumper.transform.position + Vector3.up * 0.5f);
                 Play(Pick(_crystalClips), 0.8f);
                 return;
             }
             _jumper.StartRocket();
             _spawner.PlanRescue(_jumper.Altitude + SkyJumpRules.RocketHeight);
-            _hud.ShowMessage("Roket!");
+            _hud.ShowBonusText("Roket!");
             Play(_springClip, 1f);
         }
 
         private void HandleBounced(Platform platform)
         {
+            _effects.Land(_jumper.transform.position, platform.Kind);
             if (platform.Kind == PlatformKind.Spring) Play(_springClip, 0.9f);
             else Play(Pick(_bounceClips), 0.6f);
-            if (platform.Kind == PlatformKind.Vanishing) Play(_vanishClip, 0.5f);
+            // Pijakan rapuh: suara remuk ditambah desis hilangnya, senada dengan serpihan yang jatuh.
+            if (platform.Kind == PlatformKind.Vanishing)
+            {
+                Play(_crumbleClip, 0.55f);
+                Play(_vanishClip, 0.35f);
+            }
         }
 
         private void Fall()
         {
             State = SkyJumpState.Falling;
+            _effects.SetTrail(false);
             _timer = FallTime;
             Play(_gameOverClip, 0.8f);
         }

@@ -17,8 +17,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
         public const int CrystalPoints = 25;
 
         /// <summary>Batas tepi pijakan. Di luar ini ada dinding awan yang menutupi perpindahan sisi.</summary>
-        public const float HalfWidth = 5.6f;
-        public const float WrapX = 6.8f;
+        // Sebaran pijakan sengaja lebih sempit dari layar: area yang lebar hanya untuk langit, bukan lompatan yang lebih jauh.
+        public const float HalfWidth = 6f;
+        public const float WrapX = 8.6f;
 
         public const float MovingFrom = 50f;
         public const float VanishingFrom = 150f;

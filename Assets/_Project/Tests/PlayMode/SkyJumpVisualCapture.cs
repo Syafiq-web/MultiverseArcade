@@ -49,6 +49,9 @@ namespace MultiverseArcade.Tests
             yield return Climb(game, pilot, () => game.Jumper.InRocket);
             for (int i = 0; i < 70; i++) { pilot.Steer(); yield return null; }
             Capture("06_roket.png");
+            yield return Climb(game, pilot, () => game.Backdrop.PlaneCount > 0 && game.Meters >= 240 || game.Meters >= 420);
+            for (int i = 0; i < 150; i++) { pilot.Steer(); yield return null; }
+            Capture("065_pesawat.png");
             yield return Climb(game, pilot, () => game.Meters >= 540 && !game.Jumper.InRocket);
             Capture("07_angkasa.png");
 
