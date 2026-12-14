@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: GameInfo_Jaya
   m_EditorClassIdentifier: 
   id: jaya
-  displayName: Jaya Arcade Project
+  displayName: Elemental Isles
   sceneName: Game_Jaya
   thumbnail: {fileID: 0}
-  genre: Coming Soon
-  description: Game arcade 3D oleh Jaya. Dalam tahap perancangan.
-  controlsHint: Segera hadir
-  isEnabled: 0
+  genre: Puzzle Platformer 3D
+  description: Gelindingkan bola elemen antarpulau, ubah wujud api atau es untuk membuka jalan, lalu bawa inti energi ke gerbang secepat mungkin.
+  controlsHint: 'WASD: bergerak   Mouse: kamera   1/2/3: ganti elemen   Esc: jeda'
+  isEnabled: 1
   ownerName: Jaya
   themeColor: {r: 0.26, g: 0.84, b: 0.74, a: 1}
-  sigilThresholds: 000000000000000000000000
-  scoreLabel: Score
+  sigilThresholds: 90010000bc02000052030000
+  scoreLabel: Skor
   previewClip: {fileID: 0}
   musicStem: {fileID: 0}

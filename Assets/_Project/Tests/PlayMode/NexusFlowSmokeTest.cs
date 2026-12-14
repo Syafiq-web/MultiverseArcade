@@ -46,7 +46,7 @@ namespace MultiverseArcade.Tests
             Assert.AreEqual(AppState.Nexus, GameManager.Instance.CurrentState);
 
             // NX-08: portal Sealed tidak bisa dimasuki.
-            Assert.IsFalse(flow.EnterPortal("jaya"), "Portal Sealed tidak boleh bisa dimasuki");
+            Assert.IsFalse(flow.EnterPortal("prima"), "Portal Sealed tidak boleh bisa dimasuki");
             Assert.IsFalse(flow.IsEntering);
 
             Assert.IsTrue(flow.EnterPortal("syafiq"));
@@ -194,6 +194,34 @@ namespace MultiverseArcade.Tests
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<GameManager>().Length, $"Putaran {i + 1}: GameManager terduplikasi");
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<UnityEngine.EventSystems.EventSystem>().Length, $"Putaran {i + 1}: EventSystem terduplikasi");
             }
+        }
+
+        /// <summary>Portal game anggota yang sudah dibuka harus benar-benar memuat scene-nya dan bisa kembali ke hub.</summary>
+        [UnityTest]
+        public IEnumerator MemberPortals_LoadSceneAndReturn([Values("risa", "jaya", "brili")] string gameId)
+        {
+            if (NexusFlow.Instance == null)
+            {
+                SceneManager.LoadScene(SceneNames.Bootstrap);
+                yield return WaitFor(() => NexusFlow.Instance != null, "Nexus tidak termuat");
+            }
+            if (NexusFlow.Instance.InTitle) NexusFlow.Instance.DismissTitle();
+            yield return WaitUntilIdle(NexusFlow.Instance);
+
+            var portal = Array.Find(NexusFlow.Instance.Portals, p => p.GameId == gameId);
+            Assert.IsNotNull(portal, $"Portal {gameId} tidak ada");
+            Assert.IsTrue(portal.CanEnter, $"Portal {gameId} masih Sealed");
+            Assert.IsTrue(NexusFlow.Instance.EnterPortal(gameId));
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == portal.Info.sceneName
+                                       && GameManager.Instance.CurrentState == AppState.InGame, $"Gagal masuk {portal.Info.sceneName}");
+            Assert.AreEqual(gameId, GameManager.Instance.CurrentGameId);
+
+            // Beri game beberapa frame untuk Start/Update pertamanya, lalu pulang lewat jalur resmi.
+            for (int i = 0; i < 30; i++) yield return null;
+            Time.timeScale = 1f;
+            GameManager.Instance.GoToNexus();
+            yield return WaitFor(() => NexusFlow.Instance != null && GameManager.Instance.CurrentState == AppState.Nexus, "Gagal kembali ke Nexus");
+            yield return WaitUntilIdle(NexusFlow.Instance);
         }
 
         private static IEnumerator WaitUntilIdle(NexusFlow flow)

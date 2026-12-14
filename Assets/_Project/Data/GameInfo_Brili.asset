@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: GameInfo_Brili
   m_EditorClassIdentifier: 
   id: brili
-  displayName: Brili Arcade Project
+  displayName: Tempest Defense
   sceneName: Game_Brili
   thumbnail: {fileID: 0}
-  genre: Coming Soon
-  description: Game arcade 3D oleh Brili. Dalam tahap perancangan.
-  controlsHint: Segera hadir
-  isEnabled: 0
+  genre: Tower Defense 3D
+  description: Pertahankan kastil dari lima gelombang musuh. Pasang menara di petak kosong dan atur koin agar kastil tidak runtuh.
+  controlsHint: 'Klik petak: pasang menara   Tombol HUD: pilih menara dan jeda'
+  isEnabled: 1
   ownerName: Brili
   themeColor: {r: 0.6, g: 0.93, b: 0.36, a: 1}
-  sigilThresholds: 000000000000000000000000
-  scoreLabel: Score
+  sigilThresholds: 2c0100005802000084030000
+  scoreLabel: Skor
   previewClip: {fileID: 0}
   musicStem: {fileID: 0}
