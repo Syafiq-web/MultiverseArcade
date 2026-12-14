@@ -63,4 +63,5 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural atau berlisensi 
 - **Panorama Langit (`T_Nexus_Sky.jpg`):** Dibuat untuk proyek ini secara prosedural via `Art/Source~/generate_nexus_sky.py`.
 - **Model Lompat Awan (`Cloud_1..3`, `Gem_Blue`, `Gem_Pink`, `Star`, `Bouncer`):** Ultimate Platformer Pack oleh Quaternius (https://quaternius.itch.io/ultimate-platformer-pack), lisensi CC0 1.0 Universal. Untuk pijakan awan, kristal, dan pegas.
 - **Tekstur Partikel Lompat Awan (`T_Sky_*`):** Particle Pack oleh Kenney (https://opengameart.org/content/particle-pack-80-sprites), lisensi CC0 1.0 Universal. `circle_05` untuk debu pantulan, serpihan, asap roket, dan jejak pesawat; `star_06` untuk percikan pegas, kilau kristal, dan bintang.
+- **Model 3D Tempest Defense (`Assets/Games/Brili/Models/KenneyTD/`):** Tower Defense Kit oleh Kenney (https://kenney.nl/assets/tower-defense-kit), lisensi CC0 1.0 Universal. Digunakan untuk tile peta, dekorasi, kastil, menara, proyektil, dan varian musuh.
 - **Ikon UI & Gradient:** Prosedural Unity Canvas UGUI primitives & procedural sprites.
