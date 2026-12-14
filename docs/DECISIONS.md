@@ -101,3 +101,11 @@ Dokumen ini mencatat setiap keputusan arsitektural dan teknis yang diambil berda
 - **Rujukan GDD:** Bagian 5.5, 5.7 & Prompt Fase 6. ("StatusEffectController per karakter: Slow, Stun, Shield, Haste, Damage Boost dihitung sebagai multiplier, timer memakai scaled time, di-reset saat mati/respawn/rematch.")
 - **Keputusan:** Menambahkan komponen `StatusEffectController` ke Player dan seluruh Bot AI. Menghitung pengali (`SpeedMultiplier`, `DamageMultiplier`, `DamageTakenMultiplier`) dan flag `IsStunned`. Timer dihitung menggunakan `Time.deltaTime` sehingga otomatis terjeda saat game pause (`timeScale = 0`).
 - **Alasan:** Memudahkan ekstensi jenis efek status di masa depan secara decoupled dan memastikan konsistensi sinkronisasi timer dengan sistem pause.
+
+---
+
+### DEC-013: Arena Clash Dihapus, Game Syafiq Menjadi Lompat Awan
+- **Pilihan yang Tersedia:** Menyimpan kode Arena Clash dan BrawlBase sebagai arsip di repo vs. menghapusnya seluruhnya.
+- **Keputusan:** Pemilik menghapus seluruhnya pada 2026-12-11: skrip, aset, data, builder (`ArenaClashBuilder`, `ArenaAssetSetup`, `BrawlStarsSceneBuilder`), dan dokumen khusus Arena. DEC-007 sampai DEC-012 tidak berlaku lagi dan disimpan hanya sebagai riwayat. Riwayat kodenya tetap bisa dilihat lewat git.
+- **Alasan:** Konsep game diganti ke Lompat Awan. Menu builder lama menulis ke `Game_Syafiq.unity` yang sama, sehingga satu klik bisa menimpa scene Lompat Awan.
+

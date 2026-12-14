@@ -3,7 +3,7 @@ using System.Collections;
 using MultiverseArcade.Core;
 using MultiverseArcade.Nexus.Hub;
 using MultiverseArcade.Nexus.Meta;
-using MultiverseArcade.Syafiq;
+using MultiverseArcade.Syafiq.SkyJump;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace MultiverseArcade.Tests
 {
     /// <summary>
-    /// Smoke test alur hub GDD v3.0 (NX-08, NX-11) + integrasi hadiah Arena Clash: Bootstrap -> Nexus (Title) -> masuk portal -> kembali.
+    /// Smoke test alur hub GDD v3.0 (NX-08, NX-11) + integrasi hadiah Lompat Awan: Bootstrap -> Nexus (Title) -> masuk portal -> kembali.
     /// </summary>
     public class NexusFlowSmokeTest
     {
@@ -54,19 +54,19 @@ namespace MultiverseArcade.Tests
                                        && GameManager.Instance.CurrentState == AppState.InGame, "Gagal masuk Game_Syafiq");
             Assert.AreEqual("syafiq", GameManager.Instance.CurrentGameId);
 
-            // Arena Clash melaporkan hasil match ke hub, dan hub mencatat hadiahnya.
-            yield return WaitFor(() => ArenaMatchManager.Instance != null
-                                       && ArenaMatchManager.Instance.CurrentMatchState == MatchState.Playing, "Match Arena Clash tidak mulai");
+            // Lompat Awan melaporkan hasil ronde ke hub, dan hub mencatat hadiahnya.
+            yield return WaitFor(() => SkyJumpGame.Instance != null
+                                       && SkyJumpGame.Instance.State == SkyJumpState.Playing, "Ronde Lompat Awan tidak mulai");
             int shardsBefore = SaveManager.Instance.Data.shards;
             RewardReceipt? receipt = null;
             Action<RewardReceipt> onReward = r => receipt = r;
             MetaProgression.OnRewardGranted += onReward;
             yield return new WaitForSeconds(1f);
-            ArenaMatchManager.Instance.FinishMatch();
-            ArenaMatchManager.Instance.FinishMatch(); // dipanggil dua kali: hasil tetap dilaporkan sekali
+            SkyJumpGame.Instance.FinishRun();
+            SkyJumpGame.Instance.FinishRun(); // dipanggil dua kali: hasil tetap dilaporkan sekali
             MetaProgression.OnRewardGranted -= onReward;
 
-            Assert.IsTrue(receipt.HasValue, "Hub tidak menerima GameResult dari Arena Clash");
+            Assert.IsTrue(receipt.HasValue, "Hub tidak menerima GameResult dari Lompat Awan");
             Assert.AreEqual("syafiq", receipt.Value.gameId);
             Assert.IsFalse(receipt.Value.breakdown.earlyQuit, "Match yang selesai normal bukan early quit");
             Assert.AreEqual(RewardService.Participation, receipt.Value.breakdown.participation);
@@ -113,6 +113,57 @@ namespace MultiverseArcade.Tests
             back.CloseAllPanels();
             Assert.IsFalse(back.PanelOpen);
         }
+
+        /// <summary>Pindah game tanpa menyelesaikan ronde: setiap tombol menu jeda diuji lewat klik sungguhan.</summary>
+        [UnityTest]
+        public IEnumerator PauseMenu_ResumeRestartAndNexus()
+        {
+            if (NexusFlow.Instance == null)
+            {
+                SceneManager.LoadScene(SceneNames.Bootstrap);
+                yield return WaitFor(() => NexusFlow.Instance != null, "Nexus tidak termuat");
+            }
+            if (NexusFlow.Instance.InTitle) NexusFlow.Instance.DismissTitle();
+            yield return WaitUntilIdle(NexusFlow.Instance);
+            Assert.IsTrue(NexusFlow.Instance.EnterPortal("syafiq"));
+            yield return WaitFor(() => GameManager.Instance.CurrentState == AppState.InGame && SkyJumpGame.Instance != null, "Game tidak termuat");
+
+            // Bisa dijeda sejak hitung mundur.
+            Assert.AreEqual(SkyJumpState.Countdown, SkyJumpGame.Instance.State);
+            GameManager.Instance.PauseGame();
+            Assert.AreEqual(AppState.Paused, GameManager.Instance.CurrentState);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.AreEqual(3, PauseMenu().GetComponentsInChildren<UnityEngine.UI.Button>().Length);
+
+            Click("Resume");
+            Assert.AreEqual(AppState.InGame, GameManager.Instance.CurrentState);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsNull(PauseMenu());
+
+            yield return WaitFor(() => SkyJumpGame.Instance.State == SkyJumpState.Playing && SkyJumpGame.Instance.Score > 0, "Ronde tidak berjalan setelah lanjut");
+            var before = SkyJumpGame.Instance;
+            GameManager.Instance.PauseGame();
+            Click("Restart");
+            yield return WaitFor(() => SkyJumpGame.Instance != null && SkyJumpGame.Instance != before
+                                       && GameManager.Instance.CurrentState == AppState.InGame, "Game tidak diulang");
+            Assert.AreEqual(0, SkyJumpGame.Instance.Score);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsNull(PauseMenu());
+
+            GameManager.Instance.PauseGame();
+            Click("Nexus");
+            yield return WaitFor(() => NexusFlow.Instance != null && GameManager.Instance.CurrentState == AppState.Nexus, "Tidak kembali ke Nexus");
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsNull(PauseMenu());
+            yield return WaitUntilIdle(NexusFlow.Instance);
+        }
+
+        // Hanya menemukan menu yang sedang aktif.
+        private static MultiverseArcade.UI.GlobalPauseOverlay PauseMenu() =>
+            UnityEngine.Object.FindObjectOfType<MultiverseArcade.UI.GlobalPauseOverlay>();
+
+        private static void Click(string button) =>
+            Array.Find(PauseMenu().GetComponentsInChildren<UnityEngine.UI.Button>(), b => b.name == button).onClick.Invoke();
 
         /// <summary>Gate M3 (GDD v3.0 bagian 9): pindah game 20x tanpa error, tanpa duplikasi manager.</summary>
         [UnityTest, Timeout(400000)]

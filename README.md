@@ -6,7 +6,7 @@ Proyek ini dikembangkan berdasarkan **Multiverse Arcade — Complex Game Design 
 ---
 
 ## Tim Pengembang
-1. **Syafiq** — *Lead Developer*, Arsitektur Sistem Global & Game 1 (*Arena Clash 3D*)
+1. **Syafiq** — *Lead Developer*, Arsitektur Sistem Global & Game 1 (*Lompat Awan*)
 2. **Jaya** — Game Developer (*Game 2*)
 3. **Prima** — Game Developer (*Game 3*)
 4. **Brili** — Game Developer (*Game 4*)
@@ -20,7 +20,7 @@ Proyek ini dikembangkan berdasarkan **Multiverse Arcade — Complex Game Design 
 Urutan scene wajib di Build Settings:
 - `[0] Assets/_Project/Scenes/Bootstrap.unity` — Persistent entry scene. Membuat manager global, lalu memuat `Nexus`.
 - `[1] Assets/_Project/Scenes/Nexus.unity` — Hub 3D: Title, 5 portal, Prize Counter, Terminal (Settings, Credits, Keluar). Dibangun oleh `NexusBuilder`.
-- `[2] Assets/Games/Syafiq/Scenes/Game_Syafiq.unity` — Arena Clash 3D (3v3 Top-Down Hero Arena Shooter).
+- `[2] Assets/Games/Syafiq/Scenes/Game_Syafiq.unity` — Lompat Awan (endless vertical jumper).
 - `[3] Assets/Games/Jaya/Scenes/Game_Jaya.unity` — Gameplay Arena Jaya (Coming Soon).
 - `[4] Assets/Games/Prima/Scenes/Game_Prima.unity` — Gameplay Arena Prima (Coming Soon).
 - `[5] Assets/Games/Brili/Scenes/Game_Brili.unity` — Gameplay Arena Brili (Coming Soon).
@@ -38,8 +38,8 @@ Dibuat sekali di scene `Bootstrap.unity`:
 
 ### 3. Data-Driven Game Registry (`ScriptableObject`)
 - `GameRegistry.asset` memuat daftar 5 `GameInfo`:
-  - `syafiq` (`Arena Clash 3D`) ➔ `isEnabled = true` (Dapat dimainkan langsung).
-  - `jaya`, `prima`, `brili`, `risa` ➔ `isEnabled = false` (Menampilkan badge "Coming Soon" dan tombol terkunci).
+  - `syafiq` (`Lompat Awan`) dan `risa` (`Nyebrang`) ➔ `isEnabled = true`.
+  - `jaya`, `prima`, `brili` ➔ `isEnabled = false` (portal tampil Sealed).
 
 ### 4. Kontrak `IArcadeGame`
 Setiap scene game mengimplementasikan interface `IArcadeGame`:
@@ -62,7 +62,7 @@ public interface IArcadeGame
 ### Cara Menjalankan
 1. Buka project di **Unity 2022.3.62f3 LTS**.
 2. Buka `Assets/_Project/Scenes/Bootstrap.unity`, lalu tekan **Play**.
-3. Scene Nexus dibangun ulang hanya lewat menu **`Multiverse > Build Nexus (M2 Greybox)`** atau `NexusBuilder.BuildFromCommandLine`. Panduan build dan test batchmode lengkap ada di `AGENTS.md` bagian 5.
+3. Scene Nexus dibangun ulang hanya lewat menu **`Multiverse > Build Nexus (M2 Greybox)`**, scene Lompat Awan lewat **`Multiverse > Build Lompat Awan`** atau `NexusBuilder.BuildFromCommandLine`. Panduan build dan test batchmode lengkap ada di `AGENTS.md` bagian 5.
 
 ### Kontrol Permainan
 - **Nexus (hub):**
@@ -72,11 +72,9 @@ public interface IArcadeGame
   - `Esc` : Terminal (Settings, Credits, Keluar).
 - **Di dalam game:**
   - `Esc` : Global Pause Overlay (Resume, Restart, kembali ke Nexus).
-- **Arena Clash 3D (Game Syafiq):**
-  - `W / A / S / D` : Bergerak ke segala arah.
-  - `Kursor Mouse` : Membidik reticle / laser sight.
-  - `Klik Kiri (Fire)` : Menembak proyektil.
-  - `Q` / `Tombol 1 & 2` / `Scroll Wheel` : Berganti senjata antara **Plasma Rifle** (rapid fire) dan **Scatter Shotgun** (6 peluru sebar area).
+- **Lompat Awan (Game Syafiq):**
+  - `Geser mouse` atau `A / D` : Mengarahkan Nimbo ke kiri dan kanan; Nimbo memantul sendiri.
+  - `Spasi` / `Enter` : Main lagi setelah jatuh.
 
 ---
 
@@ -96,12 +94,12 @@ Assets/
 │   ├── UI/
 │   └── Prefabs/
 ├── Games/                  <-- MODUL INDIVIDUAL ANGGOTA
-│   ├── Syafiq/             (Arena Clash 3D: Scripts, Scenes, Materials, Audio)
+│   ├── Syafiq/             (Lompat Awan: Scripts/SkyJump, Scenes, Models, Audio)
 │   ├── Jaya/               (Game_Jaya.unity)
 │   ├── Prima/              (Game_Prima.unity)
 │   ├── Brili/              (Game_Brili.unity)
 │   └── Risa/               (Game_Risa.unity)
-├── Editor/                 (NexusBuilder.cs, ArenaClashBuilder.cs)
+├── Editor/                 (NexusBuilder.cs, SkyJumpBuilder.cs, ChibiRigBuilder.cs)
 └── ThirdParty/             (Aset eksternal berlisensi bebas)
 ```
 

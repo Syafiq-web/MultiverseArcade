@@ -177,7 +177,7 @@ Implementasi M4 memuat kategori Warna, Trail, dan Headgear (8 item dijual + Nexu
 ### 4.6 Backlog (bukan MVP)
 
 - Leaderboard Monolith (papan skor fisik di hub, lokal per perangkat)
-- Daily challenge spesifik ("Raih Silver di Arena Clash")
+- Daily challenge spesifik ("Raih Silver di Lompat Awan")
 - Foto mode di hub
 
 ---
@@ -297,7 +297,7 @@ Folder `Assets/_Project/Nexus/`, asmdef `MultiverseArcade.Nexus` → referensi `
 
 ## 8. Kewajiban Anggota Tim (minimal)
 
-Untuk game Jaya, Prima, Brili, Risa, dan Arena Clash:
+Untuk game Jaya, Prima, Brili, Risa, dan Lompat Awan:
 
 1. Tetap implementasi `IArcadeGame` (sudah ada di v2.0).
 2. Di akhir match, panggil sekali:

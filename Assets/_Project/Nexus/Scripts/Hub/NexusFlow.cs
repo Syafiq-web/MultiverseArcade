@@ -28,13 +28,12 @@ namespace MultiverseArcade.Nexus.Hub
         [SerializeField] private NexusRestoration _restoration;
         [SerializeField] private WandererAppearance _appearance;
         [SerializeField] private CosmeticCatalog _catalog;
+        [SerializeField] private ScoreBoard[] _scoreBoards;
         [SerializeField] private float _interactRadius = 3f;
-
-        // Saat scene Nexus dibuka langsung di Editor (tanpa Bootstrap), title tetap tampil sekali.
-        private static bool s_titleShownWithoutManager;
 
         private Portal _nearestPortal;
         private NexusKiosk _nearestKiosk;
+        private bool _cursorCaptured;
 
         public bool InTitle { get; private set; }
         public bool IsEntering { get; private set; }
@@ -49,10 +48,12 @@ namespace MultiverseArcade.Nexus.Hub
         public TerminalUI Terminal => _terminal;
         public WandererAppearance Appearance => _appearance;
         public NexusRestoration Restoration => _restoration;
+        public NexusCamera Camera => _camera;
+        public ScoreBoard[] ScoreBoards => _scoreBoards;
 
         public void Configure(WandererController wanderer, NexusCamera cam, Transform spawnPad, Portal[] portals, NexusKiosk[] kiosks,
             NexusHUD hud, QuickJumpMenu quickJump, CanvasGroup titleGroup, TerminalUI terminal, PrizeCounterUI prizeCounter,
-            NexusTransitions transitions, NexusRestoration restoration, WandererAppearance appearance, CosmeticCatalog catalog)
+            NexusTransitions transitions, NexusRestoration restoration, WandererAppearance appearance, CosmeticCatalog catalog, ScoreBoard[] scoreBoards)
         {
             _wanderer = wanderer;
             _camera = cam;
@@ -68,6 +69,7 @@ namespace MultiverseArcade.Nexus.Hub
             _restoration = restoration;
             _appearance = appearance;
             _catalog = catalog;
+            _scoreBoards = scoreBoards;
         }
 
         public void DismissRewardPanel()
@@ -77,9 +79,17 @@ namespace MultiverseArcade.Nexus.Hub
 
         private void Awake()
         {
+            // Play ditekan langsung dari scene Nexus: save, musik, dan perpindahan game ada di Bootstrap,
+            // jadi masuk lewat sana. SceneLoader belum ada di titik ini, maka SceneManager dipanggil langsung.
+            if (GameManager.Instance == null)
+            {
+                gameObject.SetActive(false);
+                SceneManager.LoadScene(SceneNames.Bootstrap);
+                return;
+            }
+
             Instance = this;
-            var gm = GameManager.Instance;
-            InTitle = gm != null ? !gm.HasShownTitle : !s_titleShownWithoutManager;
+            InTitle = !GameManager.Instance.HasShownTitle;
 
             _camera.TitleMode = InTitle;
             _wanderer.InputLocked = InTitle;
@@ -88,7 +98,9 @@ namespace MultiverseArcade.Nexus.Hub
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance != this) return;
+            Instance = null;
+            SetCursorCaptured(false);
         }
 
         private void Start()
@@ -98,6 +110,7 @@ namespace MultiverseArcade.Nexus.Hub
             SaveData save = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             string resonating = ResolveResonance();
             foreach (var p in _portals) p.Refresh(resonating, save);
+            foreach (var b in _scoreBoards) b.Refresh(save);
 
             _quickJump.Bind(_portals, p => EnterPortal(p));
             _prizeCounter.Bind(_catalog, OnCosmeticsChanged);
@@ -121,7 +134,8 @@ namespace MultiverseArcade.Nexus.Hub
             }
 
             _wanderer.Teleport(_spawnPad.position, _spawnPad.rotation);
-            _camera.SnapToTarget();
+            if (InTitle) _camera.SnapToTarget();
+            else _camera.SnapToTarget(_spawnPad.forward);
             _hud.SetShards(save != null ? save.shards : 0);
         }
 
@@ -181,15 +195,27 @@ namespace MultiverseArcade.Nexus.Hub
 
         private void LateUpdate()
         {
+            bool exploring = !InTitle && !PanelOpen && !IsBusy;
+            _camera.LookEnabled = exploring;
+            if (exploring != _cursorCaptured) SetCursorCaptured(exploring);
+            // Editor dan Alt+Tab melepas kursor diam-diam; satu klik di layar menangkapnya lagi.
+            else if (exploring && Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0)) SetCursorCaptured(true);
+
             if (_titleGroup != null)
                 _titleGroup.alpha = Mathf.MoveTowards(_titleGroup.alpha, InTitle ? 1f : 0f, Time.unscaledDeltaTime * 2.5f);
+        }
+
+        private void SetCursorCaptured(bool captured)
+        {
+            _cursorCaptured = captured;
+            Cursor.lockState = captured ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !captured;
         }
 
         public void DismissTitle()
         {
             if (!InTitle) return;
             InTitle = false;
-            s_titleShownWithoutManager = true;
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.HasShownTitle = true;
@@ -269,12 +295,18 @@ namespace MultiverseArcade.Nexus.Hub
 
             Portal portal = null;
             float best = float.MaxValue;
+            float nearestMusic = float.MaxValue;
             foreach (var p in _portals)
             {
                 float d = Vector3.Distance(pos, Flat(p.transform.position));
                 p.SetPlayerDistance(d);
+                if (p.HasMusic) nearestMusic = Mathf.Min(nearestMusic, d);
                 if (d < _interactRadius && d < best) { best = d; portal = p; }
             }
+
+            // Dua lagu bersamaan terdengar sumbang: musik hub mengalah selagi musik portal masuk.
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.MusicDuck = Mathf.SmoothStep(0.15f, 1f, Mathf.InverseLerp(2.5f, Portal.MusicRadius, nearestMusic));
 
             NexusKiosk kiosk = null;
             foreach (var k in _kiosks)

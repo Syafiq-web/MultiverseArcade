@@ -52,7 +52,6 @@ Membangun arsitektur global, persistent manager, sistem navigasi berbasis state 
 
 ### Tahap 3: Desain UI Hub & Aset Audio
 1. **Audio Aset**:
-   - BGM Menu Arcade synthwave (`bgm_arcade_action.wav`).
    - SFX Button Click (`sfx_ui_click.wav`) dan SFX Button Hover (`sfx_ui_hover.wav`).
 2. **UI Screens**:
    - `MainMenuUI`: Play (menuju GameSelection), Settings, Credits, Quit.
@@ -67,7 +66,7 @@ Membangun arsitektur global, persistent manager, sistem navigasi berbasis state 
    - `MainMenu.unity` (Index 1): UI Menu Utama, Settings Panel, Credits Panel.
    - `GameSelection.unity` (Index 2): UI Seleksi 5 Game berbasis GameRegistry.
    - `Loading.unity` (Index 3): Additive loading screen fallback.
-   - `Game_Syafiq.unity` (Index 4): Entry scene gameplay Arena Clash 3D dengan implementasi `IArcadeGame`.
+   - `Game_Syafiq.unity` (Index 4): Entry scene gameplay Lompat Awan dengan implementasi `IArcadeGame`.
    - `Game_Jaya.unity`, `Game_Prima.unity`, `Game_Brili.unity`, `Game_Risa.unity` (Index 5 - 8): Scene gameplay kosong (kamera + lantai) bertanda "Placeholder Game".
 2. Otomatisasi pendaftaran seluruh 9 scene ke `EditorBuildSettings`.
 3. Verifikasi ketiadaan missing reference dan error compile.

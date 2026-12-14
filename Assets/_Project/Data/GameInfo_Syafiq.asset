@@ -13,18 +13,17 @@ MonoBehaviour:
   m_Name: GameInfo_Syafiq
   m_EditorClassIdentifier: 
   id: syafiq
-  displayName: Arena Clash 3D
+  displayName: Lompat Awan
   sceneName: Game_Syafiq
   thumbnail: {fileID: 0}
-  genre: Top-Down Hero Shooter
-  description: Pertempuran arena 3v3 intensif melawan gerombolan zombie dengan persenjataan
-    ganda Plasma Rifle & Scatter Shotgun.
-  controlsHint: 'WASD: Bergerak | Mouse: Bidik & Tembak | Q/1/2: Ganti Senjata |
-    Esc: Pause'
+  genre: Endless Vertical Jumper
+  description: Bantu Nimbo, roh awan kecil, memantul setinggi mungkin dari senja
+    sampai luar angkasa.
+  controlsHint: 'Geser Mouse atau A/D: Bergerak | Esc: Jeda'
   isEnabled: 1
   ownerName: Syafiq
   themeColor: {r: 1, g: 0.47, b: 0.28, a: 1}
-  sigilThresholds: 2c01000058020000e8030000
-  scoreLabel: Points
+  sigilThresholds: 9600000090010000e8030000
+  scoreLabel: Skor
   previewClip: {fileID: 0}
-  musicStem: {fileID: 8300000, guid: f6beca40ccc59a0449cdfb0275af90f5, type: 3}
+  musicStem: {fileID: 8300000, guid: 869d1a352e89bc844b07a55f3b8c291a, type: 3}

@@ -19,6 +19,15 @@ namespace MultiverseArcade.Core
     }
 
     [Serializable]
+    public class GameScoreEntry
+    {
+        public string gameId;
+        public int score;
+        /// <summary>Tanggal lokal "yyyy-MM-dd"; kosong untuk rekor dari save lama.</summary>
+        public string date = "";
+    }
+
+    [Serializable]
     public class GameSigilEntry
     {
         public string gameId;
@@ -37,11 +46,13 @@ namespace MultiverseArcade.Core
     /// <summary>
     /// Struktur data penyimpanan terpusat berbasis JSON berversi.
     /// v1: GDD v2.0 bagian 2.2. v2: meta-layer GDD v3.0 bagian 7.2.
+    /// v3: game "syafiq" berganti dari Arena Clash ke Lompat Awan. v4: lima skor terbaik per game.
     /// </summary>
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 4;
+        public const int TopScoreCount = 5;
 
         public int version = CurrentVersion;
 
@@ -65,6 +76,33 @@ namespace MultiverseArcade.Core
         public int restorationLevelSeen;
         /// <summary>Tanggal lokal "yyyy-MM-dd" saat bonus Resonansi terakhir diklaim.</summary>
         public string lastResonanceClaimDate = "";
+
+        // Papan skor (v4): maksimal TopScoreCount entri per game, urut dari tertinggi.
+        public List<GameScoreEntry> topScores = new List<GameScoreEntry>();
+
+        public List<GameScoreEntry> GetTopScores(string gameId) =>
+            topScores == null ? new List<GameScoreEntry>() : topScores.FindAll(e => SameGame(e.gameId, gameId));
+
+        /// <returns>Peringkat 1..5 bila skor masuk papan, 0 bila tidak.</returns>
+        public int RecordScore(string gameId, int score, string date)
+        {
+            if (string.IsNullOrEmpty(gameId) || score <= 0) return 0;
+            topScores ??= new List<GameScoreEntry>();
+
+            var mine = GetTopScores(gameId);
+            // Skor kembar ditaruh di bawah yang lebih dulu mencapainya.
+            int rank = mine.FindIndex(e => score > e.score);
+            if (rank < 0) rank = mine.Count;
+            if (rank >= TopScoreCount) return 0;
+
+            mine.Insert(rank, new GameScoreEntry { gameId = gameId, score = score, date = date ?? "" });
+            if (mine.Count > TopScoreCount) mine.RemoveRange(TopScoreCount, mine.Count - TopScoreCount);
+            topScores.RemoveAll(e => SameGame(e.gameId, gameId));
+            topScores.AddRange(mine);
+            return rank + 1;
+        }
+
+        private static bool SameGame(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         public int GetSigilTier(string gameId)
         {
@@ -128,6 +166,22 @@ namespace MultiverseArcade.Core
             if (data.unlockedCosmetics == null) { data.unlockedCosmetics = new List<string>(); changed = true; }
             if (data.equippedCosmetics == null) { data.equippedCosmetics = new List<string>(); changed = true; }
 
+            // v2 -> v3: skala skor Arena Clash tidak sebanding dengan Lompat Awan, jadi rekor dan Sigil-nya mulai dari nol.
+            // Shards dan kosmetik yang sudah didapat tetap milik pemain.
+            if (data.version < 3)
+            {
+                data.highScores.RemoveAll(e => IsReplacedGame(e.gameId));
+                // Total Sigil bisa turun; level Restorasi yang pernah dilihat ikut diulang agar sinematiknya main lagi.
+                if (data.sigils.RemoveAll(e => IsReplacedGame(e.gameId)) > 0) data.restorationLevelSeen = 0;
+                changed = true;
+            }
+
+            // v3 -> v4: rekor lama jadi baris pertama papan skor.
+            if (data.topScores == null) { data.topScores = new List<GameScoreEntry>(); changed = true; }
+            if (data.version < 4)
+                foreach (var h in data.highScores)
+                    if (data.GetTopScores(h.gameId).Count == 0) data.RecordScore(h.gameId, h.highScore, "");
+
             if (data.version != SaveData.CurrentVersion)
             {
                 data.version = SaveData.CurrentVersion;
@@ -135,5 +189,8 @@ namespace MultiverseArcade.Core
             }
             return changed;
         }
+
+        private static bool IsReplacedGame(string gameId) =>
+            string.Equals(gameId, "syafiq", StringComparison.OrdinalIgnoreCase);
     }
 }

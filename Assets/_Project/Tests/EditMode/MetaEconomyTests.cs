@@ -191,7 +191,7 @@ namespace MultiverseArcade.Tests
         {
             const string v1Json = "{\"version\":1,\"masterVolume\":0.3,\"musicVolume\":0.5,\"sfxVolume\":0.6," +
                                   "\"graphicQuality\":1,\"lastPlayedGameId\":\"syafiq\"," +
-                                  "\"highScores\":[{\"gameId\":\"syafiq\",\"highScore\":900}]}";
+                                  "\"highScores\":[{\"gameId\":\"jaya\",\"highScore\":900}]}";
             var data = JsonUtility.FromJson<SaveData>(v1Json);
 
             Assert.IsTrue(SaveMigration.Migrate(data));
@@ -203,6 +203,59 @@ namespace MultiverseArcade.Tests
             Assert.IsNotNull(data.sigils);
             Assert.IsNotNull(data.unlockedCosmetics);
             Assert.IsNotNull(data.equippedCosmetics);
+        }
+
+        [Test]
+        public void TopScores_KeepBestFivePerGameInOrder()
+        {
+            var data = new SaveData();
+            foreach (int s in new[] { 50, 300, 100, 0, 200, 400, 300 }) data.RecordScore("syafiq", s, "2026-12-10");
+            data.RecordScore("jaya", 7, "2026-12-10");
+
+            CollectionAssert.AreEqual(new[] { 400, 300, 300, 200, 100 }, data.GetTopScores("SYAFIQ").ConvertAll(e => e.score));
+            Assert.AreEqual(0, data.RecordScore("syafiq", 100, ""), "Skor yang tidak masuk lima besar tidak dicatat");
+            Assert.AreEqual(1, data.RecordScore("syafiq", 999, ""));
+            Assert.AreEqual(1, data.GetTopScores("jaya").Count, "Papan tiap game terpisah");
+
+            var loaded = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
+            Assert.AreEqual(5, loaded.GetTopScores("syafiq").Count);
+            Assert.AreEqual(999, loaded.GetTopScores("syafiq")[0].score);
+        }
+
+        [Test]
+        public void Migration_V3ToV4_SeedsBoardFromOldRecord()
+        {
+            var data = new SaveData { version = 3 };
+            data.highScores.Add(new GameHighScoreEntry("syafiq", 620));
+            Assert.IsTrue(SaveMigration.Migrate(data));
+            Assert.AreEqual(620, data.GetTopScores("syafiq")[0].score);
+            Assert.IsFalse(SaveMigration.Migrate(data));
+            Assert.AreEqual(1, data.topScores.Count);
+        }
+
+        [Test]
+        public void Migration_V2ToV3_ResetsOnlyArenaClashProgress()
+        {
+            var data = new SaveData { version = 2, shards = 320, restorationLevelSeen = 1 };
+            data.highScores.Add(new GameHighScoreEntry("syafiq", 1000));
+            data.highScores.Add(new GameHighScoreEntry("jaya", 50));
+            data.RaiseSigilTier("syafiq", 3);
+            data.RaiseSigilTier("jaya", 1);
+            data.unlockedCosmetics.Add("head_crown");
+
+            Assert.IsTrue(SaveMigration.Migrate(data));
+            Assert.AreEqual(1, data.highScores.Count);
+            Assert.AreEqual("jaya", data.highScores[0].gameId);
+            Assert.AreEqual(0, data.GetSigilTier("syafiq"));
+            Assert.AreEqual(1, data.GetSigilTier("jaya"));
+            Assert.AreEqual(0, data.restorationLevelSeen);
+            Assert.AreEqual(320, data.shards);
+            Assert.Contains("head_crown", data.unlockedCosmetics);
+
+            // Rekor Lompat Awan yang dibuat setelah migrasi tidak boleh terhapus lagi.
+            data.highScores.Add(new GameHighScoreEntry("syafiq", 200));
+            Assert.IsFalse(SaveMigration.Migrate(data));
+            Assert.AreEqual(2, data.highScores.Count);
         }
 
         [Test]

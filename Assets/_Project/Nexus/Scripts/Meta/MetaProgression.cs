@@ -75,6 +75,7 @@ namespace MultiverseArcade.Nexus.Meta
                 GetResonatingGameId(today), today);
 
             // SetHighScore memanggil Save() bila skor baru lebih tinggi; Save() ulang di bawah menjamin Shards tersimpan.
+            save.Data.RecordScore(result.gameId, result.score, ResonanceService.DateKey(today));
             save.SetHighScore(result.gameId, result.score);
             save.Save();
 

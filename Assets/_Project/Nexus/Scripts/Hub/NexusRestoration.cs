@@ -20,8 +20,8 @@ namespace MultiverseArcade.Nexus.Hub
         [SerializeField] private float _transitionSeconds = 1.2f;
 
         [Header("Cincin orbit puing")]
-        [SerializeField] private float _ringRadius = 4.2f;
-        [SerializeField] private float _ringHeight = 1.4f;
+        [SerializeField] private float _ringRadius = 3.6f;
+        [SerializeField] private float _ringHeight = 5.4f;
         [SerializeField] private float _ringSpeed = 10f;
 
         // Nilai per level, indeks 0..4.
