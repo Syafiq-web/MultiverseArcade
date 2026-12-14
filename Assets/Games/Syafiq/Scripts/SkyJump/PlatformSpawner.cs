@@ -3,6 +3,11 @@ using UnityEngine;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
+    // PlatformSpawner: pembuat level tanpa akhir.
+    // Level Lompat Awan tidak digambar manual. Spawner membuat pijakan sambil pemain naik,
+    // seperti memasang anak tangga sambil memanjat: selalu ada pijakan sampai 6 m di atas layar.
+    // Posisinya acak, tapi dibatasi aturan di SkyJumpRules, jadi setiap pijakan pasti bisa dicapai.
+    // Inilah sebabnya pijakan tidak terlihat di scene sebelum Play: semuanya dibuat saat game berjalan.
     /// <summary>
     /// Menyusun pijakan tanpa akhir. Setiap pijakan utama dijamin terjangkau dari pijakan utama sebelumnya,
     /// termasuk saat keduanya bergeser ke arah berlawanan.
@@ -17,6 +22,12 @@ namespace MultiverseArcade.Syafiq.SkyJump
         [SerializeField] private Platform _platformTemplate;
         [SerializeField] private SkyPickup _pickupTemplate;
 
+        // Object pooling (daur ulang objek).
+        // _platforms     : pijakan yang sedang aktif di layar.
+        // _platformPool  : "gudang" pijakan bekas yang sudah tidak terpakai (disembunyikan).
+        // Membuat dan menghapus objek terus-menerus itu berat dan bikin game patah-patah.
+        // Jadi pijakan yang sudah lewat di bawah layar disimpan ke gudang, lalu dipakai lagi di atas.
+        // Jumlah objek tetap sedikit walau game dimainkan sampai ribuan meter.
         private readonly List<Platform> _platforms = new List<Platform>();
         private readonly List<SkyPickup> _pickups = new List<SkyPickup>();
         private readonly Stack<Platform> _platformPool = new Stack<Platform>();
@@ -41,6 +52,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _pickupTemplate = pickupTemplate;
         }
 
+        // Menyusun ulang pijakan saat mulai ronde.
+        // Semua pijakan lama dikembalikan ke gudang, angka acak dibuat ulang dari seed,
+        // lalu pijakan awal lebar (4,5 m) ditaruh di titik 0 dan layar diisi pijakan sampai atas.
+        // Kristal pertama di 10-18 m, roket pertama di 155-190 m.
         public void ResetRun(int seed, float viewTop)
         {
             foreach (var p in _platforms) Release(p, _platformPool);
@@ -59,6 +74,12 @@ namespace MultiverseArcade.Syafiq.SkyJump
             Fill(viewTop);
         }
 
+        // Setiap frame: tambah pijakan di atas, daur ulang yang di bawah.
+        // 1. Fill: tambah pijakan sampai 6 m di atas tepi atas layar.
+        // 2. Gerakkan setiap pijakan (yang bergerak berayun, yang rapuh menyusut).
+        //    Pijakan yang sudah 2 m di bawah layar, atau yang rapuh dan sudah habis, dikembalikan ke gudang.
+        // 3. Sama untuk kristal dan roket.
+        // Loop berjalan mundur (dari indeks terakhir) supaya aman saat menghapus isi list di tengah loop.
         public void Tick(float dt, float viewBottom, float viewTop)
         {
             Fill(viewTop);
@@ -80,6 +101,14 @@ namespace MultiverseArcade.Syafiq.SkyJump
             }
         }
 
+        // Deteksi mendarat.
+        // Dipanggil Nimbo saat sedang turun. Sebuah pijakan dianggap terinjak kalau:
+        //   - masih padat (pijakan rapuh yang sedang hancur tidak dihitung),
+        //   - di frame sebelumnya kaki ada DI ATAS permukaannya, dan sekarang sudah DI BAWAH atau pas
+        //     (artinya kaki melewati permukaan di frame ini),
+        //   - posisi x kaki berada di dalam lebar pijakan (ditambah lebar kaki 0,3 m).
+        // Kalau ada beberapa, dipilih yang paling tinggi.
+        // Cara ini tidak memakai collider Unity, jadi Nimbo tidak akan menembus pijakan walau jatuh cepat.
         /// <summary>Pijakan tertinggi yang dilewati kaki pada frame ini, atau null.</summary>
         public Platform FindLanding(float fromY, float toY, float x, float footHalfWidth)
         {
@@ -93,6 +122,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             return best;
         }
 
+        // Mengambil kristal/roket.
+        // Cek satu per satu apakah titik badan Nimbo menyentuh kristal atau roket.
+        // Kalau kena: benda dikembalikan ke gudang dan jenisnya dikirim balik lewat "out kind".
+        // Roket tidak bisa diambil saat roket lain masih menyala (allowRocket = false).
         public bool TryCollect(Vector3 point, bool allowRocket, out PickupKind kind)
         {
             for (int i = 0; i < _pickups.Count; i++)
@@ -109,6 +142,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
             return false;
         }
 
+        // Pijakan penyelamat setelah roket.
+        // Mencatat bahwa nanti, tepat di bawah titik akhir roket, harus dibuat pijakan selebar layar.
+        // Roket berikutnya juga digeser paling cepat 60-130 m setelah roket ini selesai.
         /// <summary>Siapkan pijakan selebar layar di tempat roket akan berakhir.</summary>
         public void PlanRescue(float rocketEndY)
         {
@@ -121,6 +157,19 @@ namespace MultiverseArcade.Syafiq.SkyJump
             while (_lastY < viewTop + SpawnAhead) SpawnNext();
         }
 
+        // Membuat satu pijakan (inti generator).
+        // Setiap pijakan baru ditentukan dengan langkah ini:
+        //   1. TINGGI : naik secara acak antara MinGap dan MaxGap dari pijakan terakhir.
+        //   2. Kalau sudah sampai titik penyelamat roket -> buat pijakan selebar layar, selesai.
+        //   3. LEBAR dan JENIS : lebar menurut ketinggian (+/- 8%), jenis dipilih PickKind.
+        //      Pijakan bergerak diberi ayunan 1,2 - 1,9 m.
+        //   4. POSISI KIRI-KANAN : rentang [lo, hi] yang boleh dipakai dihitung dari:
+        //        - edge  : jangan keluar dari batas layar (HalfWidth),
+        //        - reach : jangan lebih jauh dari jangkauan aman lompatan (SafeReach, paling jauh MaxStepX),
+        //                  dikurangi ayunan pijakan bergerak, supaya tetap terjangkau saat ia berayun menjauh.
+        //      Lalu x dipilih acak di dalam rentang itu.
+        //   5. Kadang tambah pijakan cadangan dan kristal/roket (lihat di bawah).
+        // Hasilnya acak (tiap main beda) tapi selalu bisa dilewati.
         private void SpawnNext()
         {
             float altitude = _lastY;
@@ -144,6 +193,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             float edge = SkyJumpRules.HalfWidth - width * 0.5f - amplitude;
             float reach = Mathf.Min(SkyJumpRules.SafeReach(rise), SkyJumpRules.MaxStepX) - amplitude - _lastAmplitude;
             float lo = Mathf.Max(-edge, _lastX - reach), hi = Mathf.Min(edge, _lastX + reach);
+            // Tidak ada jalan buntu.
+            // Kalau ronde sebelumnya punya pijakan cadangan, rentang posisi dipersempit lagi supaya pijakan
+            // baru terjangkau dari pijakan utama MAUPUN cadangan. Jadi di mana pun pemain mendarat,
+            // selalu ada jalan naik.
             if (_hasSide && Mathf.Max(lo, _sideX - reach) <= Mathf.Min(hi, _sideX + reach))
             {
                 lo = Mathf.Max(lo, _sideX - reach);
@@ -190,6 +243,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _lastAmplitude = amplitude;
         }
 
+        // Mengambil pijakan dari gudang (daur ulang).
+        // Kalau gudang (pool) masih ada isinya, pakai yang bekas (Pop). Kalau kosong, baru buat baru
+        // dengan Instantiate dari cetakan PlatformTemplate yang ada di scene. Lalu Setup mengatur
+        // jenis, posisi, lebar, dan ayunannya.
         private void Place(PlatformKind kind, Vector3 position, float width, float amplitude)
         {
             Platform p = _platformPool.Count > 0 ? _platformPool.Pop() : Instantiate(_platformTemplate, transform);
@@ -211,6 +268,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
             pool.Push(item);
         }
 
+        // Angka acak dari seed.
+        // Memakai System.Random yang dibuat dari seed, bukan Random milik Unity. Dengan seed yang sama,
+        // urutan angka acaknya selalu sama, jadi susunan pijakan bisa diulang persis untuk pengujian.
         private float Range(float min, float max) => min + (float)_random.NextDouble() * (max - min);
     }
 }

@@ -2,6 +2,11 @@ using UnityEngine;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
+    // Platform: satu pijakan awan.
+    // Satu objek dipakai untuk keempat jenis pijakan. Bedanya hanya diatur di Setup:
+    //   Normal    : putih, diam.               Moving    : biru, berayun kiri-kanan.
+    //   Spring    : kuning, ada pegas di atas. Vanishing : pink, hancur setelah diinjak.
+    // Warnanya diambil dari _materials sesuai urutan enum PlatformKind.
     /// <summary>Satu pijakan awan. Dipakai ulang lewat pool; jenisnya diatur saat Setup.</summary>
     public class Platform : MonoBehaviour
     {
@@ -52,12 +57,21 @@ namespace MultiverseArcade.Syafiq.SkyJump
             Tick(0f);
         }
 
+        // Pijakan diinjak saat Nimbo mendarat.
+        // Pijakan diberi dorongan ke bawah (_dipVelocity = -5) supaya terlihat melesak lalu memantul balik.
+        // Kalau jenisnya rapuh, penghitung hancur (_vanish) mulai berjalan.
         public void Step()
         {
             _dipVelocity = -5f;
             if (Kind == PlatformKind.Vanishing) _vanish = 0f;
         }
 
+        // Gerak dan animasi pijakan setiap frame.
+        //   - Ayunan : x = posisi dasar + sin(fase) * amplitude. Sin bolak-balik -1..1, jadi pijakan berayun.
+        //              Pijakan diam punya amplitude 0, jadi tidak bergerak.
+        //   - Melesak: pegas teredam pada _dip (turun sedikit lalu kembali).
+        //   - Hancur : pijakan rapuh menyusut ke 0 dalam 0,28 detik.
+        // Mengembalikan false kalau pijakan rapuh sudah habis, tanda spawner boleh membuangnya ke gudang.
         /// <returns>False bila pijakan sudah habis dan boleh dikembalikan ke pool.</returns>
         public bool Tick(float dt)
         {

@@ -3,8 +3,40 @@ using UnityEngine;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
+    // Istilah dasar Unity dan C# yang dipakai di game ini.
+    // MonoBehaviour  : kelas dasar skrip Unity. Skrip yang mewarisinya bisa ditempel ke objek di scene.
+    // Awake / Start  : dipanggil Unity sekali saat objek mulai hidup (Awake dulu, lalu Start).
+    // Update         : dipanggil Unity SETIAP FRAME, sekitar 60 kali per detik. Di sinilah game "berjalan".
+    // dt (deltaTime) : lama satu frame dalam detik (sekitar 0,016). Semua gerak dikali dt supaya
+    //                  kecepatannya sama di laptop cepat maupun lambat.
+    // [SerializeField]: variabel private yang tetap disimpan di scene. Diisi oleh builder (SkyJumpBuilder).
+    // const          : angka tetap yang tidak berubah selama game berjalan.
+    // enum           : daftar pilihan bernama, misalnya jenis pijakan Normal / Moving / Spring / Vanishing.
+    // event / Action : "pengumuman". Satu skrip mengumumkan sesuatu terjadi (misal Nimbo memantul),
+    //                  skrip lain yang berlangganan (+=) ikut menjalankan fungsinya.
+    // Mathf.Lerp(a, b, t)     : nilai di antara a dan b. t = 0 hasilnya a, t = 1 hasilnya b, t = 0,5 di tengah.
+    // Mathf.InverseLerp(a,b,v): kebalikannya. Seberapa jauh v berada di antara a dan b, hasilnya 0..1.
+
+    // Alur permainan (state machine): empat keadaan.
+    // Game ini selalu berada di SATU dari empat keadaan, dan Update hanya menjalankan logika keadaan itu:
+    //   Countdown -> Nimbo diam di pijakan awal, tulisan "Siap 3, 2, 1".
+    //   Playing   -> permainan berjalan: Nimbo bergerak, pijakan dibuat, kamera naik.
+    //   Falling   -> Nimbo sudah jatuh keluar layar, ditunggu 0,6 detik supaya jatuhnya terlihat.
+    //   GameOver  -> kartu hasil tampil, menunggu pemain menekan Main lagi.
+    // Kenapa pakai state machine: tiap keadaan punya aturan sendiri, jadi tidak ada if-else bertumpuk
+    // dan tidak mungkin, misalnya, skor bertambah saat layar hasil sedang tampil.
     public enum SkyJumpState { Countdown, Playing, Falling, GameOver }
 
+    // Peran SkyJumpGame (otak permainan).
+    // Skrip ini adalah "otak" Lompat Awan. Ia tidak menggerakkan apa pun sendiri, tapi menyuruh
+    // skrip lain bekerja dengan urutan tetap di setiap frame:
+    //   1. PlatformSpawner : siapkan pijakan di atas layar     
+    //   2. JumperController: gerakkan Nimbo dan cek mendarat     (lihat JumperController.cs)
+    //   3. SkyCamera       : naikkan kamera                      (lihat SkyCamera.cs)
+    //   4. SkyJumpHUD      : perbarui skor di layar              (lihat SkyJumpHUD.cs)
+    // Ia juga mengatur skor, suara, dan melapor hasil ke hub Nexus.
+    // IArcadeGame = "kontrak" dari tim: semua game wajib punya fungsi yang sama (GameId, OnGamePause,
+    // OnGameExit, dst.) supaya hub bisa menjeda dan menutup game mana pun dengan cara yang sama.
     /// <summary>
     /// Pengatur Lompat Awan: alur ronde, skor, dan laporan hasil ke hub.
     /// Semua komponen dijalankan dari sini dengan urutan tetap: pijakan, Nimbo, kamera.
@@ -54,6 +86,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
         public PlatformSpawner Spawner => _spawner;
         public SkyBackdrop Backdrop => _backdrop;
 
+        // Configure: siapa yang mengisi referensi.
+        // Fungsi Configure tidak dipanggil saat bermain. Yang memanggilnya adalah SkyJumpBuilder
+        // (Assets/Editor/SkyJumpBuilder.cs) ketika membangun scene, untuk menyambungkan skrip ini dengan
+        // Nimbo, spawner, kamera, HUD, efek, dan klip suara. Hasilnya tersimpan di scene lewat [SerializeField].
         public void Configure(JumperController jumper, PlatformSpawner spawner, SkyCamera cam, SkyJumpHUD hud)
         {
             _jumper = jumper;
@@ -81,6 +117,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _gameOverClip = gameOver;
         }
 
+        // Berlangganan event.
+        // "+=" artinya berlangganan pengumuman. Contoh: setiap kali Nimbo memantul, JumperController
+        // mengumumkan event Bounced, lalu fungsi HandleBounced di sini ikut jalan (memutar suara + partikel).
+        // Cara ini membuat JumperController tidak perlu tahu soal suara atau partikel sama sekali.
         private void Awake()
         {
             Instance = this;
@@ -89,6 +129,12 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _hud.ExitClicked += ExitToNexus;
         }
 
+        // Mulai game dan mendaftar ke hub.
+        // System.Environment.TickCount dipakai sebagai "seed" (bibit angka acak). Seed berbeda menghasilkan
+        // susunan pijakan berbeda, jadi setiap main levelnya baru. Test otomatis memakai seed tetap (11, 22, 33)
+        // supaya hasilnya bisa diulang persis.
+        // RegisterArcadeGame memberi tahu GameManager (hub) bahwa game ini sedang aktif, supaya tombol Esc
+        // bisa membuka menu jeda.
         private void Start()
         {
             BeginRun(System.Environment.TickCount, FirstCountdown);
@@ -101,6 +147,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             if (Instance == this) Instance = null;
         }
 
+        // Mulai satu ronde.
+        // Mengembalikan semua ke kondisi awal: skor 0, kamera di bawah, Nimbo di pijakan awal (0,0,0),
+        // pijakan lama dibersihkan lalu disusun ulang dengan seed baru, partikel dan latar dibersihkan.
+        // Dipakai saat game pertama dibuka (hitung mundur 3 detik) dan saat Main lagi (1 detik).
         public void BeginRun(int seed, float countdown)
         {
             State = SkyJumpState.Countdown;
@@ -122,6 +172,13 @@ namespace MultiverseArcade.Syafiq.SkyJump
             CaptureMouse(true);
         }
 
+        // Game loop: yang terjadi di setiap frame.
+        // Update dipanggil Unity sekitar 60 kali per detik. Setiap kali:
+        //   1. Hitung dt (lama frame), dibatasi maksimal 1/30 detik. Kalau laptop sempat macet,
+        //      Nimbo tidak "teleport" jauh dalam satu frame dan tidak menembus pijakan.
+        //   2. Spawner selalu jalan: menambah pijakan di atas layar, membuang yang sudah lewat di bawah.
+        //   3. Sisanya tergantung state (lihat alur permainan di atas):
+        //      Countdown -> TickCountdown, Playing -> TickPlaying, Falling -> tunggu, GameOver -> tunggu tombol.
         private void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, MaxStep);
@@ -147,6 +204,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             }
         }
 
+        // Hitung mundur sebelum mulai.
+        // _timer berkurang dt setiap frame. CeilToInt membulatkan ke atas (2,4 detik -> "Siap 3").
+        // Tulisan dan suara hanya diganti saat angkanya berubah, bukan setiap frame.
+        // Saat _timer habis: state pindah ke Playing dan Nimbo diberi lompatan pertama (Launch).
         private void TickCountdown(float dt)
         {
             _jumper.TickIdle(dt);
@@ -166,6 +227,14 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _jumper.Launch();
         }
 
+        // Logika utama saat bermain.
+        // Urutannya setiap frame:
+        //   1. Gerakkan Nimbo (gravitasi, kontrol, cek mendarat).
+        //   2. Catat ketinggian tertinggi. Skor memakai rekor tinggi, jadi jatuh sedikit tidak mengurangi skor.
+        //   3. Cek apakah badan Nimbo menyentuh kristal atau roket (TryCollect).
+        //   4. Kamera mengikuti Nimbo naik, lalu angka skor di layar diperbarui.
+        //   5. Kalau masuk zona baru (Petang, Malam, dst.), tampilkan namanya.
+        //   6. Kalau Nimbo lebih dari 1 m di bawah tepi bawah layar -> Fall() (kalah).
         private void TickPlaying(float dt)
         {
             _duration += dt;
@@ -189,6 +258,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             if (_jumper.Altitude < _camera.Bottom - 1f) Fall();
         }
 
+        // Mengambil kristal atau roket.
+        // Kristal : jumlah kristal +1 (skor +25), tampilkan "+25" di samping skor, partikel kilau, suara.
+        // Roket   : Nimbo terbang naik 100 m. Spawner disuruh menyiapkan pijakan selebar layar di titik
+        //           akhir roket (PlanRescue), supaya setelah roket habis Nimbo pasti mendarat dengan aman.
         private void Collect(PickupKind kind)
         {
             if (kind == PickupKind.Crystal)
@@ -205,6 +278,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
             Play(_springClip, 1f);
         }
 
+        // Reaksi saat Nimbo mendarat dan memantul.
+        // Fungsi ini dipanggil lewat event Bounced dari JumperController. Isinya hanya "rasa":
+        // partikel debu sewarna pijakan dan suara sesuai jenis pijakan (pegas, biasa, atau rapuh).
         private void HandleBounced(Platform platform)
         {
             _effects.Land(_jumper.transform.position, platform.Kind);
@@ -218,6 +294,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
             }
         }
 
+        // Kalah.
+        // Nimbo jatuh keluar layar. State pindah ke Falling dan ditunggu 0,6 detik (FallTime) sebelum
+        // kartu hasil muncul, supaya pemain sempat melihat Nimbo jatuh, bukan langsung dipotong.
         private void Fall()
         {
             State = SkyJumpState.Falling;
@@ -226,6 +305,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
             Play(_gameOverClip, 0.8f);
         }
 
+        // Menampilkan hasil.
+        // Kursor mouse dilepas lagi supaya pemain bisa mengklik tombol.
+        // Skor terbaik lama dibaca DULU, baru hasil dilaporkan, karena hub langsung menimpa rekor saat
+        // menerima hasil. Dengan begitu tulisan "Rekor baru!" hanya muncul kalau rekor lama benar-benar kalah.
         private void ShowResult()
         {
             State = SkyJumpState.GameOver;
@@ -252,6 +335,11 @@ namespace MultiverseArcade.Syafiq.SkyJump
             if (GameManager.Instance != null) GameManager.Instance.GoToNexus();
         }
 
+        // Melapor hasil ke hub Nexus.
+        // Satu-satunya jalur game ke hub: EventBus.RaiseGameResult. Hub (Nexus) yang menerima lalu
+        // mengurus sisanya: menyimpan skor terbaik, papan 5 besar, Shards, dan Sigil.
+        // _reported menjaga agar satu ronde hanya dilaporkan sekali, walau fungsi ini terpanggil dua kali.
+        // hasWinState = false karena Lompat Awan tidak punya menang/kalah, hanya skor.
         private void Report(bool completed)
         {
             if (_reported) return;
@@ -267,6 +355,12 @@ namespace MultiverseArcade.Syafiq.SkyJump
             });
         }
 
+        // Fungsi kontrak IArcadeGame (jeda, lanjut, keluar).
+        // Fungsi-fungsi On... dipanggil oleh GameManager (hub), bukan oleh game ini:
+        //   OnGamePause   -> saat Esc ditekan. Waktu game dihentikan oleh GameManager, jadi di sini kosong.
+        //   OnGameResume  -> saat lanjut. Kursor dikunci lagi dan gerakan mouse palsu diabaikan sesaat.
+        //   OnGameRestart -> saat Ulang. Scene dimuat ulang oleh GameManager.
+        //   OnGameExit    -> saat kembali ke Nexus. Kalau ronde masih jalan, hasilnya tetap dilaporkan.
         public void OnGameEnter() { }
         public void OnGamePause() { }
         // GameManager menampilkan kursor saat jeda dan saat lanjut; di sini dikunci lagi untuk kontrol geser.
@@ -287,6 +381,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
                 Report(completed: State == SkyJumpState.Falling);
         }
 
+        // Kursor dikunci saat bermain.
+        // Saat bermain kursor dikunci di tengah dan disembunyikan, supaya geseran mouse bisa dibaca terus
+        // tanpa kursor keluar jendela. Saat kartu hasil atau menu jeda, kursor dilepas lagi.
         private static void CaptureMouse(bool captured)
         {
             Cursor.lockState = captured ? CursorLockMode.Locked : CursorLockMode.None;

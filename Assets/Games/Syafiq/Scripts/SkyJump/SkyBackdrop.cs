@@ -3,6 +3,10 @@ using UnityEngine;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
+    // SkyBackdrop: latar burung, pesawat, bintang.
+    // Hiasan murni, tidak memengaruhi skor atau pijakan.
+    //   Burung  : muncul di bawah 170 m.   Pesawat: 140 - 400 m.   Bintang: memudar masuk 260 - 480 m.
+    // Burung dan pesawat juga memakai pool (gudang) seperti pijakan.
     /// <summary>
     /// Latar di belakang pijakan: kawanan burung di ketinggian rendah, pesawat di tengah,
     /// lalu bintang yang muncul pelan saat mendekati luar angkasa. Tidak memengaruhi permainan.
@@ -85,6 +89,11 @@ namespace MultiverseArcade.Syafiq.SkyJump
             }
         }
 
+        // Latar bergerak dengan parallax (efek jauh).
+        // LateUpdate dijalankan Unity setelah semua Update, jadi kamera sudah selesai bergerak di frame ini.
+        // Burung dan pesawat ikut naik 85% dari gerak kamera (Parallax). Karena sedikit lebih lambat dari
+        // pijakan, mata menangkapnya sebagai benda yang jauh di belakang.
+        // Yang sudah keluar layar dikembalikan ke gudang.
         private void LateUpdate()
         {
             if (_block == null) return;
@@ -119,6 +128,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
             SetStarAlpha(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(StarsFrom, StarsFull, altitude)));
         }
 
+        // Memunculkan burung atau pesawat di latar.
+        // Setiap 4-10 detik, pilih burung atau pesawat sesuai ketinggian, arah terbang acak (kiri/kanan),
+        // muncul dari tepi layar di separuh atas layar lalu terbang menyeberang.
         private void Spawn(float altitude)
         {
             bool birds = altitude < BirdsUntil;
