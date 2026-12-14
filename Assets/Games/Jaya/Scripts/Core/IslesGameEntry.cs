@@ -8,6 +8,9 @@ namespace MultiverseArcade.Jaya
         internal const string Id = "jaya";
 
         [SerializeField] private IslesSessionController session;
+        [SerializeField] private AudioSource localMusic;
+
+        private AudioManager musicManager;
 
         public string GameId => Id;
         public bool CanPause => session != null && !session.IsCompleted;
@@ -41,6 +44,21 @@ namespace MultiverseArcade.Jaya
             StopAllCoroutines();
             Time.timeScale = 1f;
             OnGameResume();
+
+            if (localMusic == null || localMusic.clip == null)
+            {
+                return;
+            }
+
+            musicManager = AudioManager.Instance;
+            if (musicManager != null)
+            {
+                musicManager.PlayMusic(localMusic.clip, fadeDuration: 0f);
+            }
+            else
+            {
+                localMusic.Play();
+            }
         }
 
         public void OnGamePause() => session.SetPaused(true);
@@ -62,6 +80,15 @@ namespace MultiverseArcade.Jaya
             StopAllCoroutines();
             Time.timeScale = 1f;
             session.StopRun();
+            if (musicManager != null)
+            {
+                musicManager.StopMusic();
+            }
+
+            if (localMusic != null)
+            {
+                localMusic.Stop();
+            }
         }
     }
 }
