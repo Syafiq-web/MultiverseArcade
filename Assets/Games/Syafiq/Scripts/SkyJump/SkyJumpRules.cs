@@ -2,6 +2,18 @@ using UnityEngine;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
+    // Varian awan pijakan: ada 4 jenis, didaftar di enum PlatformKind di bawah.
+    //   Normal    (putih) : diam, aman diinjak berkali-kali.                   Muncul sejak 0 m.
+    //   Moving    (biru)  : berayun kiri-kanan terus-menerus.                  Muncul sejak 50 m.
+    //   Spring    (kuning): ada pegas, melontarkan Nimbo 10 m (bukan 4 m).    Muncul sejak 50 m.
+    //   Vanishing (pink)  : hancur dan hilang 0,28 detik setelah diinjak.      Muncul sejak 150 m.
+    // Keempatnya memakai SATU skrip yang sama (Platform.cs). Bedanya diatur dari nilai Kind:
+    //   - warna      : Platform.Setup memilih material ke-(int)Kind dari daftar material,
+    //   - pegas      : objek pegas hanya dinyalakan kalau Kind == Spring,
+    //   - lontaran   : JumperController.Land memakai SpringHeight kalau Kind == Spring,
+    //   - bergerak   : PlatformSpawner memberi ayunan (amplitude) hanya kalau Kind == Moving,
+    //   - hancur     : Platform.Step mulai menghitung waktu hancur hanya kalau Kind == Vanishing.
+    // Jenis mana yang keluar ditentukan PickKind (lihat di bawah) secara acak menurut ketinggian.
     public enum PlatformKind { Normal, Moving, Spring, Vanishing }
 
     // SkyJumpRules: buku aturan game.
@@ -53,10 +65,16 @@ namespace MultiverseArcade.Syafiq.SkyJump
         public static float ApexTime(float altitude) =>
             Mathf.Lerp(SlowApex, FastApex, Mathf.InverseLerp(MovingFrom, SpaceFrom, altitude));
 
-        // Rumus gravitasi.
-        // Dari fisika gerak lurus berubah beraturan: tinggi = 1/2 * g * t^2, jadi g = 2 * tinggi / t^2.
-        // Gravitasi dihitung dari waktu ke puncak, bukan diset langsung. Hasilnya: tinggi lompatan SELALU 4 m,
-        // yang berubah hanya cepatnya. Makin tinggi zona, gravitasi makin besar, lompatan terasa makin cepat.
+        // Rumus gravitasi: bagian pertama dari jaminan "setiap lompatan tepat 4 meter".
+        // Dari fisika gerak lurus berubah beraturan (GLBB). Benda yang dilempar ke atas lalu berhenti
+        // di puncak setelah t detik, menempuh tinggi h = 1/2 * g * t^2. Dibalik: g = 2 * h / t^2.
+        // Jadi kita TIDAK memakai gravitasi bumi (9,8). Kita tentukan dulu yang kita mau:
+        //   h = 4 m (BounceHeight) dan t = waktu ke puncak (ApexTime), lalu g dihitung dari keduanya.
+        // Contoh angka:
+        //   Di 0 - 50 m : t = 0,60 s  ->  g = 2 * 4 / (0,60 * 0,60) = 8 / 0,36  = 22,22 m/s^2
+        //   Di 500 m    : t = 0,42 s  ->  g = 2 * 4 / (0,42 * 0,42) = 8 / 0,1764 = 45,35 m/s^2
+        // Gravitasi makin besar di atas, tapi tingginya tetap 4 m karena kecepatan lompat ikut disesuaikan
+        // (lanjutannya di JumperController.Jump). Yang berubah hanya cepatnya: lompatan terasa makin gesit.
         public static float Gravity(float altitude)
         {
             float t = ApexTime(altitude);
@@ -70,8 +88,16 @@ namespace MultiverseArcade.Syafiq.SkyJump
 
         // Jangkauan lompat aman (kunci level selalu bisa dilewati).
         // Seberapa jauh ke kiri/kanan pijakan berikutnya boleh ditaruh, kalau letaknya lebih tinggi sejauh rise.
-        // Makin tinggi pijakan berikutnya, makin sedikit waktu di udara saat turun, jadi makin pendek jangkauannya.
-        // Dikali 0,75 (ReachSafety) sebagai cadangan, supaya pemain tidak harus bermain sempurna.
+        // Cara berpikirnya: selama di udara Nimbo bisa lari ke samping. Waktu di udara = waktu naik ke puncak
+        // (1 satuan waktu) + waktu turun dari puncak sampai ketinggian pijakan tujuan.
+        //   - Waktu naik selalu 1 satuan, Nimbo bisa bergeser 5,4 m (RunPerApex).
+        //   - Sisa tinggi yang harus diturunkan = 4 - rise. Waktu turunnya sebanding akar((4 - rise) / 4),
+        //     karena jatuh bebas: jarak sebanding kuadrat waktu.
+        //   Jadi jangkauan = 5,4 * (1 + akar(1 - rise/4)), lalu dikali 0,75 sebagai cadangan
+        //   supaya pemain tidak harus bermain sempurna.
+        // Contoh: rise 1,8 m -> 7,05 m.  rise 2,4 m -> 6,61 m.  rise 3,2 m -> 5,86 m.
+        // Hasil ini masih dibatasi lagi MaxStepX 5,6 m di PlatformSpawner, jadi jarak kiri-kanan antar
+        // pijakan berurutan tidak pernah lebih dari 5,6 m. Selalu lebih kecil dari kemampuan Nimbo.
         /// <summary>Jarak mendatar aman untuk mencapai pijakan yang lebih tinggi sejauh rise.</summary>
         public static float SafeReach(float rise)
         {
@@ -92,6 +118,11 @@ namespace MultiverseArcade.Syafiq.SkyJump
         //   [ pegas 8% ][ bergerak 22-38% ][ rapuh 18-34% ][ sisanya biasa ]
         // Di mana roll jatuh, itulah jenisnya. Di bawah 50 m semua peluang 0, jadi hanya pijakan biasa.
         // Peluang pijakan bergerak dan rapuh naik pelan seiring ketinggian: game makin sulit.
+        // Contoh di ketinggian 200 m:
+        //   pegas = 0,08.  bergerak = Lerp(0,22 ; 0,38 ; 0,33) = 0,273.  rapuh = Lerp(0,18 ; 0,34 ; 0,14) = 0,203.
+        //   Garisnya: 0 ... 0,08 pegas | 0,08 ... 0,353 bergerak | 0,353 ... 0,556 rapuh | 0,556 ... 1 biasa.
+        //   Kalau roll = 0,30 -> bergerak.  roll = 0,50 -> rapuh.  roll = 0,90 -> biasa.
+        //   Artinya di 200 m kira-kira 8% pegas, 27% bergerak, 20% rapuh, 44% biasa.
         /// <param name="roll">Angka acak 0..1.</param>
         public static PlatformKind PickKind(float altitude, float roll)
         {

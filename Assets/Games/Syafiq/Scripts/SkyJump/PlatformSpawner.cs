@@ -101,22 +101,33 @@ namespace MultiverseArcade.Syafiq.SkyJump
             }
         }
 
-        // Deteksi mendarat.
-        // Dipanggil Nimbo saat sedang turun. Sebuah pijakan dianggap terinjak kalau:
-        //   - masih padat (pijakan rapuh yang sedang hancur tidak dihitung),
-        //   - di frame sebelumnya kaki ada DI ATAS permukaannya, dan sekarang sudah DI BAWAH atau pas
-        //     (artinya kaki melewati permukaan di frame ini),
-        //   - posisi x kaki berada di dalam lebar pijakan (ditambah lebar kaki 0,3 m).
-        // Kalau ada beberapa, dipilih yang paling tinggi.
-        // Cara ini tidak memakai collider Unity, jadi Nimbo tidak akan menembus pijakan walau jatuh cepat.
+        // Deteksi mendarat: kenapa awan bisa dipijak.
+        // Model awan yang terlihat sebenarnya hanya gambar. Yang "dipijak" adalah garis datar tak terlihat
+        // di ketinggian TopY, selebar pijakan. Game tidak memakai collider atau Rigidbody Unity; semuanya
+        // dicek dengan perbandingan angka sederhana di fungsi ini.
+        // Dipanggil Nimbo saat sedang turun. Sebuah pijakan dianggap terinjak kalau ketiganya benar:
+        //   1. masih padat (pijakan rapuh yang sedang hancur tidak dihitung),
+        //   2. di frame sebelumnya kaki ada DI ATAS permukaannya, dan sekarang sudah DI BAWAH atau pas
+        //      (artinya kaki melewati garis permukaan di frame ini),
+        //   3. posisi x kaki berada di dalam lebar pijakan (ditambah lebar kaki 0,3 m).
+        // Contoh: pijakan TopY = 10, tengahnya x = 0,5, lebar 2,6 m (setengahnya 1,3).
+        //   Frame lalu kaki di y = 10,15, frame ini di y = 9,93  -> 10,15 >= 10 dan 9,93 <= 10, melewati garis.
+        //   Kaki di x = 1,6 -> jarak ke tengah |1,6 - 0,5| = 1,1, batasnya 1,3 + 0,3 = 1,6 -> masih di atas awan.
+        //   Hasil: mendarat. Nimbo lalu ditempelkan ke y = 10 dan dipantulkan lagi.
+        // Kenapa dicek "melewati garis" dan bukan "sedang menyentuh": saat jatuh cepat, Nimbo bisa turun
+        // 0,3 m dalam satu frame dan tidak pernah tepat di y = 10. Dengan cek melewati, ia tidak akan tembus.
+        // Kalau ada beberapa pijakan yang terlewati sekaligus, dipilih yang paling tinggi.
         /// <summary>Pijakan tertinggi yang dilewati kaki pada frame ini, atau null.</summary>
         public Platform FindLanding(float fromY, float toY, float x, float footHalfWidth)
         {
             Platform best = null;
             foreach (var p in _platforms)
             {
+                // Syarat 1 dan 2: lewati pijakan yang sudah hancur, atau yang garisnya tidak terlewati kaki.
                 if (!p.Solid || fromY < p.TopY || toY > p.TopY) continue;
+                // Syarat 3: lewati kalau kaki berada di luar lebar awan (meleset ke kiri/kanan).
                 if (Mathf.Abs(x - p.CenterX) > p.HalfWidth + footHalfWidth) continue;
+                // Lolos semua syarat: simpan, dan pilih yang paling tinggi.
                 if (best == null || p.TopY > best.TopY) best = p;
             }
             return best;
@@ -170,11 +181,20 @@ namespace MultiverseArcade.Syafiq.SkyJump
         //      Lalu x dipilih acak di dalam rentang itu.
         //   5. Kadang tambah pijakan cadangan dan kristal/roket (lihat di bawah).
         // Hasilnya acak (tiap main beda) tapi selalu bisa dilewati.
+        // Contoh satu kali pembuatan pijakan di sekitar 200 m (pijakan terakhir: biasa, di x = 1,0):
+        //   1. rise acak antara 2,12 dan 2,72 -> misal 2,5. Pijakan baru di y = 202,5.
+        //   3. lebar sekitar 2,5 m. roll acak 0,30 -> jenis bergerak, ayunan acak misal 1,5 m.
+        //   4. edge  = 7,6 - 1,25 (setengah lebar) - 1,5 (ayunan) = 4,85 -> x boleh -4,85 s/d 4,85
+        //      reach = min(SafeReach(2,5) = 6,53 ; MaxStepX 5,6) - 1,5 (ayunan) = 4,1
+        //            -> dari pijakan lama x = 1,0, x boleh -3,1 s/d 5,1
+        //      Irisan keduanya: lo = -3,1, hi = 4,85. Lalu x diacak, misal 3,2.
+        //   Hasil: awan biru di (3,2 ; 202,5) yang berayun 1,5 m ke kiri-kanan. Sejauh apa pun ia berayun,
+        //   jaraknya dari pijakan lama tetap di dalam jangkauan lompat Nimbo.
         private void SpawnNext()
         {
-            float altitude = _lastY;
-            float rise = Range(SkyJumpRules.MinGap(altitude), SkyJumpRules.MaxGap(altitude));
-            float y = altitude + rise;
+            float altitude = _lastY;                                                          // tinggi pijakan terakhir
+            float rise = Range(SkyJumpRules.MinGap(altitude), SkyJumpRules.MaxGap(altitude)); // langkah 1: jarak naik acak
+            float y = altitude + rise;                                                        // tinggi pijakan baru
 
             if (_rescueY > 0f && y >= _rescueY)
             {
@@ -186,12 +206,18 @@ namespace MultiverseArcade.Syafiq.SkyJump
                 return;
             }
 
-            float width = SkyJumpRules.PlatformWidth(y) * Range(0.92f, 1.08f);
-            PlatformKind kind = SkyJumpRules.PickKind(y, Range(0f, 1f));
-            float amplitude = kind == PlatformKind.Moving ? Range(1.2f, 1.9f) : 0f;
+            // Langkah 3: lebar dan varian awan.
+            float width = SkyJumpRules.PlatformWidth(y) * Range(0.92f, 1.08f);      // lebar +/- 8% supaya tidak seragam
+            PlatformKind kind = SkyJumpRules.PickKind(y, Range(0f, 1f));             // pilih jenis dengan angka acak 0..1
+            float amplitude = kind == PlatformKind.Moving ? Range(1.2f, 1.9f) : 0f; // hanya awan bergerak yang berayun
 
+            // Langkah 4: rentang posisi kiri-kanan yang aman.
+            // edge: awan (termasuk saat berayun paling jauh) tidak boleh melewati batas layar.
             float edge = SkyJumpRules.HalfWidth - width * 0.5f - amplitude;
+            // reach: jarak terjauh dari pijakan lama. Ayunan awan baru DAN awan lama dikurangkan, karena
+            // dalam keadaan terburuk keduanya sedang berayun saling menjauh saat Nimbo melompat.
             float reach = Mathf.Min(SkyJumpRules.SafeReach(rise), SkyJumpRules.MaxStepX) - amplitude - _lastAmplitude;
+            // lo..hi = irisan "masih di dalam layar" dan "masih terjangkau dari pijakan lama".
             float lo = Mathf.Max(-edge, _lastX - reach), hi = Mathf.Min(edge, _lastX + reach);
             // Tidak ada jalan buntu.
             // Kalau ronde sebelumnya punya pijakan cadangan, rentang posisi dipersempit lagi supaya pijakan
@@ -202,9 +228,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
                 lo = Mathf.Max(lo, _sideX - reach);
                 hi = Mathf.Min(hi, _sideX + reach);
             }
-            float x = Range(lo, hi);
+            float x = Range(lo, hi);                                    // posisi acak di dalam rentang aman
             float fromX = _lastX;
-            AddPlatform(kind, new Vector3(x, y, 0f), width, amplitude);
+            AddPlatform(kind, new Vector3(x, y, 0f), width, amplitude); // pasang awan, catat sebagai pijakan terakhir
 
             // Pijakan cadangan di sisi seberang: banyak di awal supaya ramah, habis di ketinggian 300 m.
             // Jaraknya dibatasi agar dari pijakan utama maupun cadangan selalu ada jalan naik.
