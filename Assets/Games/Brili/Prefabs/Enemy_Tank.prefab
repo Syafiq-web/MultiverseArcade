@@ -130,8 +130,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: faf949692c9d08f4e987db657c18faa6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 2
-  maxHp: 75
+  moveSpeed: 2.3
+  maxHp: 120
   coinReward: 15
   scoreReward: 20
   castleDamage: 1

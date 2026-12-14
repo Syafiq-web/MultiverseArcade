@@ -27,5 +27,10 @@ namespace MultiverseArcade.Brili
             Instantiate(towerPrefab, transform.position, Quaternion.identity);
             _isOccupied = true;
         }
+
+        public void ResetSpot()
+        {
+            _isOccupied = false;
+        }
     }
 }

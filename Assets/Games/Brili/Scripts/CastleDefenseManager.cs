@@ -32,6 +32,11 @@ namespace MultiverseArcade.Brili
         [SerializeField] private TMP_Text waveText;
         [SerializeField] private TMP_Text statusText;
 
+        [Header("Panel Selesai (Menang / Kalah)")]
+        [SerializeField] private GameObject endGamePanel;
+        [SerializeField] private TMP_Text endGameTitleText;
+        [SerializeField] private TMP_Text endGameScoreText;
+
         [Header("Menara (Standar & Cepat)")]
         [SerializeField] private GameObject standardTowerPrefab;
         [SerializeField] private GameObject fastTowerPrefab;
@@ -76,7 +81,9 @@ namespace MultiverseArcade.Brili
             _matchStartTime = Time.time;
 
             if (statusText != null) statusText.text = string.Empty;
+            if (endGamePanel != null) endGamePanel.SetActive(false);
             UpdateHUD();
+            UpdateSelectedTowerUI();
 
             _waveCoroutine = StartCoroutine(RunAllWavesRoutine());
         }
@@ -169,7 +176,20 @@ namespace MultiverseArcade.Brili
             if (IsGameOver) yield break;
             CurrentWave = waveNumber;
             UpdateHUD();
+
+            if (statusText != null)
+            {
+                statusText.text = waveNumber == totalWaves
+                    ? $"WAVE {waveNumber} - TERAKHIR!"
+                    : $"WAVE {waveNumber} DIMULAI!";
+            }
+
             yield return new WaitForSeconds(2.0f);
+
+            if (statusText != null && !IsGameOver)
+            {
+                statusText.text = string.Empty;
+            }
 
             for (int i = 0; i < normalCount; i++)
             {
@@ -213,12 +233,94 @@ namespace MultiverseArcade.Brili
                 StopCoroutine(_waveCoroutine);
             }
 
-            if (statusText != null)
+            Time.timeScale = 0.0f;
+            SetPauseOverlayActive(false);
+
+            string title = won ? "MENANG!" : "KALAH - Castle Hancur";
+            if (endGamePanel != null)
             {
-                statusText.text = won ? "MENANG!" : "KALAH - Castle Hancur";
+                if (statusText != null) statusText.text = string.Empty;
+                if (endGameTitleText != null) endGameTitleText.text = title;
+                if (endGameScoreText != null) endGameScoreText.text = $"Skor Akhir: {Score}";
+                endGamePanel.SetActive(true);
+            }
+            else if (statusText != null)
+            {
+                statusText.text = title;
             }
 
             ReportResult(won, true);
+        }
+
+        public void RestartGame()
+        {
+            Time.timeScale = 1.0f;
+            if (SceneLoader.Instance != null)
+            {
+                SceneLoader.Instance.RestartCurrentScene();
+                return;
+            }
+
+            // Fallback saat diuji langsung dari Game_Brili.unity tanpa Bootstrap
+            ResetMatchInPlace();
+        }
+
+        public void GoToMainMenu()
+        {
+            Time.timeScale = 1.0f;
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.GoToNexus();
+                return;
+            }
+
+            if (SceneLoader.Instance != null)
+            {
+                SceneLoader.Instance.LoadScene(SceneNames.Nexus);
+                return;
+            }
+
+            var overlay = FindObjectOfType<MultiverseArcade.UI.GameOverlayUI>();
+            if (overlay != null)
+            {
+                overlay.OnMainMenuClicked();
+            }
+        }
+
+        private void ResetMatchInPlace()
+        {
+            foreach (EnemyWaypoint enemy in FindObjectsOfType<EnemyWaypoint>())
+            {
+                Destroy(enemy.gameObject);
+            }
+            foreach (TowerTurret tower in FindObjectsOfType<TowerTurret>())
+            {
+                Destroy(tower.gameObject);
+            }
+            foreach (ProjectileBullet bullet in FindObjectsOfType<ProjectileBullet>())
+            {
+                Destroy(bullet.gameObject);
+            }
+            foreach (BuildSpot spot in FindObjectsOfType<BuildSpot>())
+            {
+                spot.ResetSpot();
+            }
+
+            SetPauseOverlayActive(true);
+            _hasStarted = false;
+            StartDefense();
+        }
+
+        private void SetPauseOverlayActive(bool active)
+        {
+            GameObject overlay = GameObject.Find("GameOverlayCanvas");
+            if (overlay == null) return;
+
+            Transform pauseBtn = overlay.transform.Find("Btn_Pause");
+            if (pauseBtn != null) pauseBtn.gameObject.SetActive(active);
+
+            Transform pausePanel = overlay.transform.Find("PausePanel");
+            if (pausePanel != null && !active) pausePanel.gameObject.SetActive(false);
         }
 
         private void ReportResult(bool won, bool completed)

@@ -77,7 +77,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3abe6cb03d92a845a5dea8e79957951, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  range: 6
+  range: 4
   fireRate: 1
   damage: 15
   turretHead: {fileID: 3440358034125278915}

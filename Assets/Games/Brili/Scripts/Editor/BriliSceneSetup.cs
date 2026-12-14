@@ -299,5 +299,119 @@ namespace MultiverseArcade.Brili.Editor
                 Directory.CreateDirectory(dir);
             }
         }
+
+        public static void CreateEndGamePanel()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            GameObject hud = GameObject.Find("TempestHUD");
+            CastleDefenseManager manager = Object.FindObjectOfType<CastleDefenseManager>();
+            if (hud == null || manager == null)
+            {
+                Debug.LogError("[BriliSceneSetup] TempestHUD atau DefenseManager tidak ditemukan.");
+                return;
+            }
+
+            Transform oldPanel = hud.transform.Find("EndGamePanel");
+            if (oldPanel != null) Object.DestroyImmediate(oldPanel.gameObject);
+
+            // Overlay gelap transparan penuh layar
+            GameObject panel = new GameObject("EndGamePanel");
+            panel.transform.SetParent(hud.transform, false);
+            RectTransform panelRect = panel.AddComponent<RectTransform>();
+            panelRect.anchorMin = Vector2.zero;
+            panelRect.anchorMax = Vector2.one;
+            panelRect.offsetMin = Vector2.zero;
+            panelRect.offsetMax = Vector2.zero;
+            Image overlayImg = panel.AddComponent<Image>();
+            overlayImg.color = new Color(0.04f, 0.03f, 0.08f, 0.78f);
+
+            // Kotak dialog tengah
+            GameObject card = new GameObject("Card");
+            card.transform.SetParent(panel.transform, false);
+            RectTransform cardRect = card.AddComponent<RectTransform>();
+            cardRect.anchorMin = new Vector2(0.5f, 0.5f);
+            cardRect.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRect.sizeDelta = new Vector2(460f, 300f);
+            Image cardImg = card.AddComponent<Image>();
+            cardImg.color = new Color(0.11f, 0.13f, 0.21f, 0.96f);
+            Outline cardOutline = card.AddComponent<Outline>();
+            cardOutline.effectColor = new Color(0.91f, 0.78f, 0.48f, 0.95f);
+            cardOutline.effectDistance = new Vector2(2f, -2f);
+
+            TMP_Text titleText = CreateCenteredLabel(card.transform, "EndGameTitle", "KALAH - Castle Hancur", new Vector2(0f, 90f), 34f, Color.white);
+            TMP_Text scoreText = CreateCenteredLabel(card.transform, "EndGameScore", "Skor Akhir: 0", new Vector2(0f, 32f), 24f, new Color(0.91f, 0.78f, 0.48f));
+
+            Button retryBtn = CreatePanelButton(card.transform, "Btn_Retry", "Coba Lagi", new Vector2(-105f, -65f), new Color(0.16f, 0.36f, 0.28f));
+            Button menuBtn = CreatePanelButton(card.transform, "Btn_NexusMenu", "Main Menu", new Vector2(105f, -65f), new Color(0.24f, 0.17f, 0.32f));
+
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(retryBtn.onClick, manager.RestartGame);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(menuBtn.onClick, manager.GoToMainMenu);
+
+            SerializedObject so = new SerializedObject(manager);
+            so.FindProperty("endGamePanel").objectReferenceValue = panel;
+            so.FindProperty("endGameTitleText").objectReferenceValue = titleText;
+            so.FindProperty("endGameScoreText").objectReferenceValue = scoreText;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            panel.SetActive(false);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[BriliSceneSetup] EndGamePanel created and wired.");
+        }
+
+        private static TMP_Text CreateCenteredLabel(Transform parent, string name, string text, Vector2 pos, float fontSize, Color color)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = new Vector2(420f, 55f);
+            TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = color;
+            tmp.alignment = TextAlignmentOptions.Center;
+            return tmp;
+        }
+
+        private static Button CreatePanelButton(Transform parent, string name, string label, Vector2 pos, Color bgColor)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = new Vector2(180f, 56f);
+
+            Image img = go.AddComponent<Image>();
+            img.color = bgColor;
+            Outline outline = go.AddComponent<Outline>();
+            outline.effectColor = new Color(0.91f, 0.78f, 0.48f, 0.9f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            Button btn = go.AddComponent<Button>();
+
+            GameObject txtObj = new GameObject("Text (TMP)");
+            txtObj.transform.SetParent(go.transform, false);
+            RectTransform txtRect = txtObj.AddComponent<RectTransform>();
+            txtRect.anchorMin = Vector2.zero;
+            txtRect.anchorMax = Vector2.one;
+            txtRect.offsetMin = Vector2.zero;
+            txtRect.offsetMax = Vector2.zero;
+            TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
+            tmp.text = label;
+            tmp.fontSize = 22f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = Color.white;
+            tmp.alignment = TextAlignmentOptions.Center;
+
+            return btn;
+        }
     }
 }
