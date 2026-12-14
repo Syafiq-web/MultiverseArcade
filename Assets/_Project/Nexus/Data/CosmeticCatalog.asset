@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d55d658de1994469af1af9d9f8ed9b, type: 3}
+  m_Name: CosmeticCatalog
+  m_EditorClassIdentifier: 
+  items:
+  - {fileID: 11400000, guid: e92cd16c169a9634aa3bbbb12fb0b867, type: 2}
+  - {fileID: 11400000, guid: ff5a8b5eb2c5c304bad19233b7c3629b, type: 2}
+  - {fileID: 11400000, guid: 852cd4c8931e0134aa013693dbe9a316, type: 2}
+  - {fileID: 11400000, guid: a333c78dd5ec91f488b8cdb2e577fda4, type: 2}
+  - {fileID: 11400000, guid: 757c2ea4ec76f5f44a1307fae7ecf052, type: 2}
+  - {fileID: 11400000, guid: be9bba99ae1c1524fb2396753b0ed6eb, type: 2}
+  - {fileID: 11400000, guid: dcdaa6110bd696248b2fde0953999df3, type: 2}
+  - {fileID: 11400000, guid: 973a766d9a519cd4ca80e253e27d259b, type: 2}
+  - {fileID: 11400000, guid: 4c3d0d25f287d9c419311412e9427dda, type: 2}

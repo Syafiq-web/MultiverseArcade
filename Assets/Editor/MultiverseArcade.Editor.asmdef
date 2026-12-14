@@ -1,0 +1,27 @@
+{
+    "name": "MultiverseArcade.Editor",
+    "rootNamespace": "MultiverseArcade.EditorTools",
+    "references": [
+        "MultiverseArcade.Core",
+        "MultiverseArcade.Syafiq",
+        "MultiverseArcade.Nexus",
+        "Unity.TextMeshPro",
+        "Unity.TextMeshPro.Editor",
+        "Unity.AI.Navigation",
+        "Unity.AI.Navigation.Editor",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

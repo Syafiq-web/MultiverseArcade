@@ -1,0 +1,11 @@
+newmtl Furn_KitchenCabinet_metal_0
+Kd 0.7406 0.8229 0.8396
+d 1.0000
+
+newmtl Furn_KitchenCabinet_wood_1
+Kd 0.8962 0.6016 0.3932
+d 1.0000
+
+newmtl Furn_KitchenCabinet_woodDark_2
+Kd 0.6780 0.4559 0.2990
+d 1.0000

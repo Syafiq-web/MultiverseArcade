@@ -1,0 +1,4 @@
+newmtl Bldg_Commercial_A_colormap_0
+Kd 1.0000 1.0000 1.0000
+d 1.0000
+map_Kd colormap_city-commercial.png

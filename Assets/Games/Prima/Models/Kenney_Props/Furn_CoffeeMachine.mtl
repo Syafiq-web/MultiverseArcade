@@ -1,0 +1,11 @@
+newmtl Furn_CoffeeMachine_metalMedium_0
+Kd 0.3686 0.4667 0.4667
+d 1.0000
+
+newmtl Furn_CoffeeMachine_metal_1
+Kd 0.7406 0.8229 0.8396
+d 1.0000
+
+newmtl Furn_CoffeeMachine_carpetWhite_2
+Kd 0.9725 1.0000 1.0000
+d 1.0000

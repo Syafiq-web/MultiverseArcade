@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ad8d4701fb4701498fefe8443471afd, type: 3}
+  m_Name: GameInfo_Prima
+  m_EditorClassIdentifier: 
+  id: prima
+  displayName: Restaurant Rush
+  sceneName: Game_Prima
+  thumbnail: {fileID: 0}
+  genre: Simulasi / Time Management
+  description: Layani pelanggan restoran, ambil pesanan dari dapur, bersihkan meja,
+    dan raih target pendapatan sebelum waktu habis.
+  controlsHint: 'Q: Pelanggan | 1-6: Meja | E: Dapur | F: Cuci Piring | Esc: Pause'
+  isEnabled: 1
+  ownerName: Prima
+  themeColor: {r: 0.96, g: 0.65, b: 0.22, a: 1}
+  sigilThresholds: 640000009001000052030000
+  scoreLabel: Coins
+  previewClip: {fileID: 0}
+  musicStem: {fileID: 8300000, guid: 7fb5ae0ea2b23924fa951ff7e971ec1e, type: 3}
