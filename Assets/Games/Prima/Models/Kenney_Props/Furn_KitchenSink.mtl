@@ -1,0 +1,23 @@
+newmtl Furn_KitchenSink_wood_0
+Kd 0.8962 0.6016 0.3932
+d 1.0000
+
+newmtl Furn_KitchenSink_metal_1
+Kd 0.7406 0.8229 0.8396
+d 1.0000
+
+newmtl Furn_KitchenSink_metalDark_2
+Kd 0.3059 0.3882 0.3882
+d 1.0000
+
+newmtl Furn_KitchenSink_metalLight_3
+Kd 0.9373 0.9804 0.9569
+d 1.0000
+
+newmtl Furn_KitchenSink__defaultMat_4
+Kd 1.0000 1.0000 1.0000
+d 1.0000
+
+newmtl Furn_KitchenSink_woodDark_5
+Kd 0.6780 0.4559 0.2990
+d 1.0000

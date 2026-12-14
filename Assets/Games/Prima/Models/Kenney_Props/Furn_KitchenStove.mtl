@@ -1,0 +1,19 @@
+newmtl Furn_KitchenStove_metal_0
+Kd 0.7406 0.8229 0.8396
+d 1.0000
+
+newmtl Furn_KitchenStove_wood_1
+Kd 0.8962 0.6016 0.3932
+d 1.0000
+
+newmtl Furn_KitchenStove_metalDark_2
+Kd 0.3059 0.3882 0.3882
+d 1.0000
+
+newmtl Furn_KitchenStove_carpetWhite_3
+Kd 0.9725 1.0000 1.0000
+d 1.0000
+
+newmtl Furn_KitchenStove_glass_4
+Kd 0.6980 0.8275 0.7686
+d 0.5000
