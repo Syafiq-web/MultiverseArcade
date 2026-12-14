@@ -45,9 +45,21 @@ namespace MultiverseArcade.Tests
             flow.DismissTitle();
             Assert.AreEqual(AppState.Nexus, GameManager.Instance.CurrentState);
 
-            // NX-08: portal Sealed tidak bisa dimasuki.
-            Assert.IsFalse(flow.EnterPortal("prima"), "Portal Sealed tidak boleh bisa dimasuki");
-            Assert.IsFalse(flow.IsEntering);
+            // NX-08: portal Sealed tidak bisa dimasuki. Semua game anggota sudah buka,
+            // jadi satu portal disegel sementara; nilainya dipulihkan agar aset tidak ikut berubah.
+            var sealedPortal = Array.Find(flow.Portals, p => p.GameId == "prima");
+            sealedPortal.Info.isEnabled = false;
+            try
+            {
+                sealedPortal.Refresh(null, SaveManager.Instance.Data);
+                Assert.IsFalse(flow.EnterPortal("prima"), "Portal Sealed tidak boleh bisa dimasuki");
+                Assert.IsFalse(flow.IsEntering);
+            }
+            finally
+            {
+                sealedPortal.Info.isEnabled = true;
+                sealedPortal.Refresh(null, SaveManager.Instance.Data);
+            }
 
             Assert.IsTrue(flow.EnterPortal("syafiq"));
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNames.GameSyafiq
@@ -198,7 +210,7 @@ namespace MultiverseArcade.Tests
 
         /// <summary>Portal game anggota yang sudah dibuka harus benar-benar memuat scene-nya dan bisa kembali ke hub.</summary>
         [UnityTest]
-        public IEnumerator MemberPortals_LoadSceneAndReturn([Values("risa", "jaya", "brili")] string gameId)
+        public IEnumerator MemberPortals_LoadSceneAndReturn([Values("risa", "jaya", "brili", "prima")] string gameId)
         {
             if (NexusFlow.Instance == null)
             {
