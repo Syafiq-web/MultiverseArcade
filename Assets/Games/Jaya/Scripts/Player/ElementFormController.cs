@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -23,6 +24,8 @@ namespace MultiverseArcade.Jaya
 
         internal bool IsIce => currentForm == Form.Ice;
         internal bool HasPrism => hasPrism;
+        internal Form CurrentForm => currentForm;
+        internal event Action TransformationBlocked;
 
         private void Awake()
         {
@@ -111,6 +114,7 @@ namespace MultiverseArcade.Jaya
             {
                 if (obstacle.attachedRigidbody != body)
                 {
+                    TransformationBlocked?.Invoke();
                     return false;
                 }
             }

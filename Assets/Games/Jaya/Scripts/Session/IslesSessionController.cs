@@ -9,23 +9,46 @@ namespace MultiverseArcade.Jaya
         [SerializeField] private TMP_Text statusText;
 
         private IslesRespawn respawn;
+        private ElementFormController forms;
         private EnergyCore carriedCore;
         private bool completed;
+        private string status;
+        private float hintUntil;
+
+        internal bool HasCore => carriedCore != null;
+        internal float ElapsedSeconds { get; private set; }
 
         private void Awake()
         {
             respawn = GetComponent<IslesRespawn>();
+            forms = GetComponent<ElementFormController>();
             SetStatus("Elemental Isles");
         }
 
         private void OnEnable()
         {
             respawn.Respawned += OnRespawned;
+            forms.TransformationBlocked += ShowBlockedHint;
         }
 
         private void OnDisable()
         {
             respawn.Respawned -= OnRespawned;
+            forms.TransformationBlocked -= ShowBlockedHint;
+        }
+
+        private void Update()
+        {
+            if (completed || Time.timeScale <= 0f)
+            {
+                return;
+            }
+
+            ElapsedSeconds += Time.deltaTime;
+            if (hintUntil > 0f && ElapsedSeconds >= hintUntil)
+            {
+                SetStatus(status);
+            }
         }
 
         internal void Collect(EnergyCore core)
@@ -55,7 +78,7 @@ namespace MultiverseArcade.Jaya
 
             completed = true;
             GetComponent<IslesBallController>().enabled = false;
-            GetComponent<ElementFormController>().enabled = false;
+            forms.enabled = false;
             Rigidbody body = GetComponent<Rigidbody>();
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
@@ -78,9 +101,20 @@ namespace MultiverseArcade.Jaya
 
         private void SetStatus(string message)
         {
+            status = message;
+            hintUntil = 0f;
             if (statusText != null)
             {
                 statusText.text = message;
+            }
+        }
+
+        private void ShowBlockedHint()
+        {
+            if (statusText != null && !completed)
+            {
+                statusText.text = "Ruang terlalu sempit untuk berubah.";
+                hintUntil = ElapsedSeconds + 2f;
             }
         }
     }
