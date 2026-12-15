@@ -29,7 +29,7 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural atau berlisensi 
 | `sfx_nexus_quickjump.wav` | SFX Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Buka Quick Jump |
 | `amb_nexus_drone.wav` | BGM Drone Nexus | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Ambience Hub Nexus (Bootstrap) |
 | `amb_portal_sealed.wav` | Ambience Portal | CC0 (Public Domain) | Prosedural, skrip di `Assets/_Project/Nexus/Audio/Source~/generate_nexus_audio.py` | Dengung Portal Sealed |
-| `sfx_sky_bounce_1..3.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Impact Sounds (https://kenney.nl/assets/impact-sounds), `impactSoft_medium_000..002` | Lompat Awan: Pantulan |
+| `sfx_sky_bounce_1..3.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Impact Sounds (https://kenney.nl/assets/impact-sounds), `impactSoft_medium_000..002`, ditumpuk lapisan nada sintetis buatan sendiri lewat `Assets/Games/Syafiq/Audio/Source~/make_sky_audio.py` | Lompat Awan: Pantulan |
 | `sfx_sky_crumble.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Impact Sounds (https://kenney.nl/assets/impact-sounds), `impactPlank_medium_000` | Lompat Awan: Pijakan rapuh |
 | `sfx_sky_spring.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `maximize_006` | Lompat Awan: Pijakan pegas |
 | `sfx_sky_vanish.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `minimize_006` | Lompat Awan: Pijakan hilang |
@@ -39,7 +39,7 @@ Seluruh aset audio pada proyek ini dihasilkan secara prosedural atau berlisensi 
 | `sfx_sky_gameover.ogg` | SFX UI | CC0 (Public Domain) | Kenney Interface Sounds (https://opengameart.org/content/interface-sounds), `error_006` | Lompat Awan: Game over |
 | `bgm_nexus_cathedral.ogg` | Musik BGM | CC0 (Public Domain) | "Cathedral in the forest (ambient loop)" oleh congusbongus (https://opengameart.org/content/cathedral-in-the-forest-ambient-loop) | Nexus: Musik latar |
 | `sfx_nexus_step_1..3.ogg` | SFX Gameplay | CC0 (Public Domain) | Kenney Impact Sounds (https://kenney.nl/assets/impact-sounds), `footstep_concrete_000..002` | Nexus: Langkah kaki |
-| `bgm_sky_up_in_the_sky.ogg` | Musik BGM | CC0 (Public Domain) | "Up in the Sky" oleh Memoraphile @ You're Perfect Studio (https://opengameart.org/content/up-in-the-sky) | Lompat Awan: Musik latar |
+| `bgm_sky_up_in_the_sky.ogg` | Musik BGM | CC0 (Public Domain) | "Up in the Sky" oleh Memoraphile @ You're Perfect Studio (https://opengameart.org/content/up-in-the-sky), volume diturunkan 8 dB lewat `make_sky_audio.py` | Lompat Awan: Musik latar |
 
 ---
 

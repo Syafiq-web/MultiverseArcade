@@ -90,6 +90,7 @@ namespace MultiverseArcade.EditorTools
                 Clip("sfx_sky_spring"), Clip("sfx_sky_vanish"), Clip("sfx_sky_crumble"),
                 new[] { Clip("sfx_sky_crystal_1"), Clip("sfx_sky_crystal_2") },
                 Clip("sfx_sky_countdown"), Clip("sfx_sky_start"), Clip("sfx_sky_gameover"));
+            game.ConfigureMusic(Clip("bgm_sky_up_in_the_sky"));
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule), typeof(SingleEventSystem));
 

@@ -66,6 +66,11 @@ namespace MultiverseArcade.Syafiq.SkyJump
         [SerializeField] private AudioClip _countClip;
         [SerializeField] private AudioClip _startClip;
         [SerializeField] private AudioClip _gameOverClip;
+        [Tooltip("Hanya dipakai saat scene dijalankan langsung tanpa Bootstrap; lewat Nexus musik diputar GameManager dari GameInfo.")]
+        [SerializeField] private AudioClip _musicClip;
+
+        // Speaker cadangan saat AudioManager tidak ada (Play ditekan langsung dari scene ini).
+        private AudioSource _fallbackSfx;
 
         private float _timer;
         private int _countShown;
@@ -117,6 +122,8 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _gameOverClip = gameOver;
         }
 
+        public void ConfigureMusic(AudioClip music) => _musicClip = music;
+
         // Berlangganan event.
         // "+=" artinya berlangganan pengumuman. Contoh: setiap kali Nimbo memantul, JumperController
         // mengumumkan event Bounced, lalu fungsi HandleBounced di sini ikut jalan (memutar suara + partikel).
@@ -139,6 +146,27 @@ namespace MultiverseArcade.Syafiq.SkyJump
         {
             BeginRun(System.Environment.TickCount, FirstCountdown);
             if (GameManager.Instance != null) GameManager.Instance.RegisterArcadeGame(this);
+            if (AudioManager.Instance == null) StartFallbackAudio();
+        }
+
+        // Suara cadangan.
+        // Semua suara biasanya lewat AudioManager milik Bootstrap. Kalau scene ini dibuka dari folder Assets
+        // lalu Play ditekan langsung, Bootstrap tidak pernah dimuat sehingga AudioManager tidak ada dan game
+        // jadi sunyi. Di situ game memasang speaker sendiri dengan volume bawaan yang sama (master 0,8,
+        // musik 0,7, efek 0,9), supaya terdengar sama seperti saat masuk lewat portal Nexus.
+        private const float FallbackMusicVolume = 0.8f * 0.7f;
+        private const float FallbackSfxVolume = 0.8f * 0.9f;
+
+        private void StartFallbackAudio()
+        {
+            _fallbackSfx = gameObject.AddComponent<AudioSource>();
+            _fallbackSfx.playOnAwake = false;
+            if (_musicClip == null) return;
+            var music = gameObject.AddComponent<AudioSource>();
+            music.clip = _musicClip;
+            music.loop = true;
+            music.volume = FallbackMusicVolume;
+            music.Play();
         }
 
         private void OnDestroy()
@@ -393,9 +421,10 @@ namespace MultiverseArcade.Syafiq.SkyJump
         private static AudioClip Pick(AudioClip[] clips) =>
             clips == null || clips.Length == 0 ? null : clips[Random.Range(0, clips.Length)];
 
-        private static void Play(AudioClip clip, float volume)
+        private void Play(AudioClip clip, float volume)
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(clip, volume);
+            else if (_fallbackSfx != null && clip != null) _fallbackSfx.PlayOneShot(clip, volume * FallbackSfxVolume);
         }
     }
 }

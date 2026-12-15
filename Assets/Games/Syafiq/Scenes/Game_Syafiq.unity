@@ -26073,6 +26073,7 @@ MonoBehaviour:
   _countClip: {fileID: 8300000, guid: 3c6073275eaea0241a6ed1fa1cea5f12, type: 3}
   _startClip: {fileID: 8300000, guid: 80c30a79488aafe4da0e705f8acfe659, type: 3}
   _gameOverClip: {fileID: 8300000, guid: 52ba3910a7032214989e8e1bb2c62b30, type: 3}
+  _musicClip: {fileID: 8300000, guid: 869d1a352e89bc844b07a55f3b8c291a, type: 3}
 --- !u!4 &1107550997
 Transform:
   m_ObjectHideFlags: 0
