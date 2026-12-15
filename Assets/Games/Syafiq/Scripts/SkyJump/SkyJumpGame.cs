@@ -93,7 +93,7 @@ namespace MultiverseArcade.Syafiq.SkyJump
 
         // Configure: siapa yang mengisi referensi.
         // Fungsi Configure tidak dipanggil saat bermain. Yang memanggilnya adalah SkyJumpBuilder
-        // (Assets/Editor/SkyJumpBuilder.cs) ketika membangun scene, untuk menyambungkan skrip ini dengan
+        // (Scripts/Editor/SkyJumpBuilder.cs) ketika membangun scene, untuk menyambungkan skrip ini dengan
         // Nimbo, spawner, kamera, HUD, efek, dan klip suara. Hasilnya tersimpan di scene lewat [SerializeField].
         public void Configure(JumperController jumper, PlatformSpawner spawner, SkyCamera cam, SkyJumpHUD hud)
         {

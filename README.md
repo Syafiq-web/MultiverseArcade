@@ -94,12 +94,12 @@ Assets/
 │   ├── UI/
 │   └── Prefabs/
 ├── Games/                  <-- MODUL INDIVIDUAL ANGGOTA
-│   ├── Syafiq/             (Lompat Awan: Scripts/SkyJump, Scenes, Models, Audio)
+│   ├── Syafiq/             (Lompat Awan: Scripts/SkyJump, Scripts/Editor, Scenes, Models, Audio)
 │   ├── Jaya/               (Game_Jaya.unity)
 │   ├── Prima/              (Game_Prima.unity)
 │   ├── Brili/              (Game_Brili.unity)
 │   └── Risa/               (Game_Risa.unity)
-├── Editor/                 (NexusBuilder.cs, SkyJumpBuilder.cs, ChibiRigBuilder.cs)
+├── Editor/                 (NexusBuilder.cs, ChibiRigBuilder.cs)
 └── ThirdParty/             (Aset eksternal berlisensi bebas)
 ```
 
