@@ -6,6 +6,11 @@ namespace MultiverseArcade.Brili
     /// Menggerakkan musuh mengikuti urutan titik Waypoints menuju Castle Gate.
     /// Mengurangi Castle HP jika berhasil lolos sampai titik akhir.
     /// </summary>
+    // FLOW: Menggerakkan musuh mengikuti jalur Waypoints dari spawn sampai Castle Gate.
+    // 1. Setup() inisialisasi posisi awal di WP_00 dan mengisi HP awal (_currentHp).
+    // 2. Update() melakukan UPDATE posisi musuh menuju waypoint berikutnya dengan Vector3.MoveTowards.
+    // 3. TakeDamage() UPDATE HP musuh; jika <= 0 -> tambah Koin/Skor lalu DELETE musuh (Destroy).
+    // 4. ReachCastleGate() jika lolos sampai akhir -> UPDATE kurangi Castle HP lalu DELETE musuh.
     public class EnemyWaypoint : MonoBehaviour
     {
         [Header("Statistik Musuh")]
@@ -20,6 +25,7 @@ namespace MultiverseArcade.Brili
         private int _currentHp;
         private bool _isDead;
 
+        // Mengisi jalur waypoint dan menempatkan musuh di titik awal (WP_00)
         public void Setup(Transform[] waypoints)
         {
             _waypoints = waypoints;
@@ -34,6 +40,7 @@ namespace MultiverseArcade.Brili
             }
         }
 
+        // Menggerakkan musuh menuju waypoint aktif dan memutar arah hadapnya; jika sampai ujung, serang kastil
         private void Update()
         {
             if (_isDead || _waypoints == null || _waypoints.Length == 0) return;
@@ -64,6 +71,7 @@ namespace MultiverseArcade.Brili
             }
         }
 
+        // Mengurangi HP musuh saat terkena peluru; jika HP <= 0, beri hadiah ke manager lalu hancurkan objek
         public void TakeDamage(int damage)
         {
             if (_isDead) return;
@@ -80,6 +88,7 @@ namespace MultiverseArcade.Brili
             }
         }
 
+        // Dipanggil saat musuh mencapai titik akhir jalur: kurangi HP kastil lalu hapus musuh
         private void ReachCastleGate()
         {
             _isDead = true;

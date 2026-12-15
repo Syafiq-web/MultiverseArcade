@@ -3,10 +3,15 @@ using UnityEngine.EventSystems;
 
 namespace MultiverseArcade.Brili
 {
+    // FLOW: Mengatur klik pemain pada petak BuildSpot untuk membangun menara.
+    // 1. Pemain klik petak -> cek apakah spot masih kosong (_isOccupied) dan game belum selesai.
+    // 2. READ prefab & harga menara terpilih dari CastleDefenseManager, lalu UPDATE koin (TrySpendCoins).
+    // 3. CREATE menara di scene dengan Instantiate(), lalu tandai spot terisi (_isOccupied = true).
     public class BuildSpot : MonoBehaviour
     {
         private bool _isOccupied;
 
+        // Dipanggil otomatis saat pemain mengklik collider BuildSpot untuk membangun menara terpilih
         private void OnMouseDown()
         {
             if (_isOccupied) return;
@@ -28,6 +33,7 @@ namespace MultiverseArcade.Brili
             _isOccupied = true;
         }
 
+        // Mengosongkan kembali status spot saat permainan di-restart mandiri
         public void ResetSpot()
         {
             _isOccupied = false;

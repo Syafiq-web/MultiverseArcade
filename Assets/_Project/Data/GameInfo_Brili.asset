@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ad8d4701fb4701498fefe8443471afd, type: 3}
   m_Name: GameInfo_Brili
   m_EditorClassIdentifier: 
-  id: brili
-  displayName: Brili Arcade Project
+  id: brilli
+  displayName: Tempest Defense
   sceneName: Game_Brili
   thumbnail: {fileID: 0}
-  genre: Coming Soon
+  genre: Tower Defense 3D
   description: Game arcade 3D oleh Brili. Dalam tahap perancangan.
   controlsHint: Segera hadir
-  isEnabled: 0
+  isEnabled: 1
   ownerName: Brili
   themeColor: {r: 0.6, g: 0.93, b: 0.36, a: 1}
   sigilThresholds: 000000000000000000000000

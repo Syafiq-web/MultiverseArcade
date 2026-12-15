@@ -2,6 +2,10 @@ using UnityEngine;
 
 namespace MultiverseArcade.Brili
 {
+    // FLOW: Menggerakkan peluru menuju target dan memberi damage saat mengenai musuh.
+    // 1. READ posisi target; jika target sudah hilang/mati (_target == null), DELETE peluru agar tidak error.
+    // 2. UPDATE posisi peluru mendekati target tiap frame dengan Vector3.MoveTowards.
+    // 3. Saat OnTriggerEnter menyentuh musuh: panggil TakeDamage() untuk UPDATE HP musuh, lalu DELETE peluru.
     public class ProjectileBullet : MonoBehaviour
     {
         [SerializeField] private float speed = 15f;
@@ -9,6 +13,7 @@ namespace MultiverseArcade.Brili
         private Transform _target;
         private int _damage;
 
+        // Menerima target dan besar damage dari menara yang menembakkannya
         public void SetTarget(Transform target, int damage)
         {
             _target = target;
@@ -32,6 +37,7 @@ namespace MultiverseArcade.Brili
             transform.LookAt(_target);
         }
 
+        // Saat peluru menyentuh collider musuh, kurangi HP musuh lalu hancurkan peluru
         private void OnTriggerEnter(Collider other)
         {
             EnemyWaypoint enemy = other.GetComponentInParent<EnemyWaypoint>();
