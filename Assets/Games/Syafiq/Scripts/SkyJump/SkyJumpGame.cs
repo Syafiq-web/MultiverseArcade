@@ -3,427 +3,530 @@ using UnityEngine;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
-    // Istilah dasar Unity dan C# yang dipakai di game ini.
-    // MonoBehaviour  : kelas dasar skrip Unity. Skrip yang mewarisinya bisa ditempel ke objek di scene.
-    // Awake / Start  : dipanggil Unity sekali saat objek mulai hidup (Awake dulu, lalu Start).
-    // Update         : dipanggil Unity SETIAP FRAME, sekitar 60 kali per detik. Di sinilah game "berjalan".
-    // dt (deltaTime) : lama satu frame dalam detik (sekitar 0,016). Semua gerak dikali dt supaya
-    //                  kecepatannya sama di laptop cepat maupun lambat.
-    // [SerializeField]: variabel private yang tetap disimpan di scene. Diisi oleh builder (SkyJumpBuilder).
-    // const          : angka tetap yang tidak berubah selama game berjalan.
-    // enum           : daftar pilihan bernama, misalnya jenis pijakan Normal / Moving / Spring / Vanishing.
-    // event / Action : "pengumuman". Satu skrip mengumumkan sesuatu terjadi (misal Nimbo memantul),
-    //                  skrip lain yang berlangganan (+=) ikut menjalankan fungsinya.
-    // Mathf.Lerp(a, b, t)     : nilai di antara a dan b. t = 0 hasilnya a, t = 1 hasilnya b, t = 0,5 di tengah.
-    // Mathf.InverseLerp(a,b,v): kebalikannya. Seberapa jauh v berada di antara a dan b, hasilnya 0..1.
 
-    // Alur permainan (state machine): empat keadaan.
-    // Game ini selalu berada di SATU dari empat keadaan, dan Update hanya menjalankan logika keadaan itu:
-    //   Countdown -> Nimbo diam di pijakan awal, tulisan "Siap 3, 2, 1".
-    //   Playing   -> permainan berjalan: Nimbo bergerak, pijakan dibuat, kamera naik.
-    //   Falling   -> Nimbo sudah jatuh keluar layar, ditunggu 0,6 detik supaya jatuhnya terlihat.
-    //   GameOver  -> kartu hasil tampil, menunggu pemain menekan Main lagi.
-    // Kenapa pakai state machine: tiap keadaan punya aturan sendiri, jadi tidak ada if-else bertumpuk
-    // dan tidak mungkin, misalnya, skor bertambah saat layar hasil sedang tampil.
+    // Alur permainan (state machine): hitung mundur, bermain, jatuh, selesai
     public enum SkyJumpState { Countdown, Playing, Falling, GameOver }
 
-    // Peran SkyJumpGame (otak permainan).
-    // Skrip ini adalah "otak" Lompat Awan. Ia tidak menggerakkan apa pun sendiri, tapi menyuruh
-    // skrip lain bekerja dengan urutan tetap di setiap frame:
-    //   1. PlatformSpawner : siapkan pijakan di atas layar     
-    //   2. JumperController: gerakkan Nimbo dan cek mendarat     (lihat JumperController.cs)
-    //   3. SkyCamera       : naikkan kamera                      (lihat SkyCamera.cs)
-    //   4. SkyJumpHUD      : perbarui skor di layar              (lihat SkyJumpHUD.cs)
-    // Ia juga mengatur skor, suara, dan melapor hasil ke hub Nexus.
-    // IArcadeGame = "kontrak" dari tim: semua game wajib punya fungsi yang sama (GameId, OnGamePause,
-    // OnGameExit, dst.) supaya hub bisa menjeda dan menutup game mana pun dengan cara yang sama.
-    /// <summary>
-    /// Pengatur Lompat Awan: alur ronde, skor, dan laporan hasil ke hub.
-    /// Semua komponen dijalankan dari sini dengan urutan tetap: pijakan, Nimbo, kamera.
-    /// </summary>
+    // Pengatur utama game: alur ronde, skor, suara, dan laporan hasil ke Nexus
     public class SkyJumpGame : MonoBehaviour, IArcadeGame
     {
+        // ID game ini untuk Nexus
         private const string Id = "syafiq";
+
+        // Hitung mundur pertama kali masuk: 3 detik
         private const float FirstCountdown = 3f;
+        // Hitung mundur saat main lagi: 1 detik
         private const float ReplayCountdown = 1f;
+        // Jeda setelah jatuh sebelum kartu hasil muncul: 0,6 detik
         private const float FallTime = 0.6f;
-        // Frame yang tersendat tidak boleh membuat Nimbo melompat jauh dalam satu langkah.
+
+        // Batas lama satu frame, supaya Nimbo tidak loncat jauh saat laptop tersendat
         private const float MaxStep = 1f / 30f;
 
+        // Pengatur gerak Nimbo
         [SerializeField] private JumperController _jumper;
+        // Pemasang awan dan item
         [SerializeField] private PlatformSpawner _spawner;
+        // Pengatur kamera
         [SerializeField] private SkyCamera _camera;
+        // Tampilan skor
         [SerializeField] private SkyJumpHUD _hud;
+        // Pengatur partikel
         [SerializeField] private SkyEffects _effects;
+        // Hiasan latar
         [SerializeField] private SkyBackdrop _backdrop;
 
+        // Daftar efek suara dan musik
         [Header("Suara")]
+        // Suara pantulan, dipilih acak
         [SerializeField] private AudioClip[] _bounceClips;
+        // Suara awan pegas dan roket
         [SerializeField] private AudioClip _springClip;
+        // Suara awan pink menghilang
         [SerializeField] private AudioClip _vanishClip;
+        // Suara awan pink hancur
         [SerializeField] private AudioClip _crumbleClip;
+        // Suara ambil kristal, dipilih acak
         [SerializeField] private AudioClip[] _crystalClips;
+        // Suara hitung mundur
         [SerializeField] private AudioClip _countClip;
+        // Suara mulai bermain
         [SerializeField] private AudioClip _startClip;
+        // Suara kalah
         [SerializeField] private AudioClip _gameOverClip;
+        // Musik latar, dipakai kalau scene di-Play langsung
         [Tooltip("Hanya dipakai saat scene dijalankan langsung tanpa Bootstrap; lewat Nexus musik diputar GameManager dari GameInfo.")]
         [SerializeField] private AudioClip _musicClip;
 
-        // Speaker cadangan saat AudioManager tidak ada (Play ditekan langsung dari scene ini).
+        // Speaker cadangan kalau AudioManager tidak ada
         private AudioSource _fallbackSfx;
 
+        // Sisa waktu hitung mundur atau jeda jatuh
         private float _timer;
+        // Angka hitung mundur yang sedang tampil
         private int _countShown;
+        // Ketinggian tertinggi di ronde ini
         private float _bestAltitude;
+        // Lama bermain di ronde ini (detik)
         private float _duration;
+        // Nama area saat ini
         private string _zone;
+        // Apakah hasil ronde ini sudah dikirim ke Nexus
         private bool _reported;
 
+        // Supaya script lain bisa menemukan game ini
         public static SkyJumpGame Instance { get; private set; }
 
+        // ID game ini
         public string GameId => Id;
+        // Boleh dijeda selama kartu hasil belum muncul
         public bool CanPause => State != SkyJumpState.GameOver;
+        // Keadaan permainan saat ini
         public SkyJumpState State { get; private set; }
+        // Jumlah kristal yang sudah diambil
         public int Crystals { get; private set; }
+        // Ketinggian tertinggi dalam meter
         public int Meters => Mathf.FloorToInt(_bestAltitude);
+        // Skor saat ini
         public int Score => SkyJumpRules.Score(_bestAltitude, Crystals);
+        // Nimbo yang sedang dimainkan
         public JumperController Jumper => _jumper;
+        // Pemasang awan yang dipakai
         public PlatformSpawner Spawner => _spawner;
+        // Hiasan latar yang dipakai
         public SkyBackdrop Backdrop => _backdrop;
 
-        // Configure: siapa yang mengisi referensi.
-        // Fungsi Configure tidak dipanggil saat bermain. Yang memanggilnya adalah SkyJumpBuilder
-        // (Scripts/Editor/SkyJumpBuilder.cs) ketika membangun scene, untuk menyambungkan skrip ini dengan
-        // Nimbo, spawner, kamera, HUD, efek, dan klip suara. Hasilnya tersimpan di scene lewat [SerializeField].
+        // Menyambungkan script, efek, dan suara (dipanggil SkyJumpBuilder)
         public void Configure(JumperController jumper, PlatformSpawner spawner, SkyCamera cam, SkyJumpHUD hud)
         {
+            // Simpan Nimbo
             _jumper = jumper;
+            // Simpan pemasang awan
             _spawner = spawner;
+            // Simpan kamera
             _camera = cam;
+            // Simpan tampilan skor
             _hud = hud;
         }
 
+        // Menyambungkan partikel dan latar
         public void ConfigureEffects(SkyEffects effects, SkyBackdrop backdrop)
         {
+            // Simpan pengatur partikel
             _effects = effects;
+            // Simpan hiasan latar
             _backdrop = backdrop;
         }
 
+        // Menyambungkan semua efek suara
         public void ConfigureAudio(AudioClip[] bounce, AudioClip spring, AudioClip vanish, AudioClip crumble, AudioClip[] crystal,
             AudioClip count, AudioClip start, AudioClip gameOver)
         {
+            // Simpan suara hancur
             _crumbleClip = crumble;
+            // Simpan suara pantulan
             _bounceClips = bounce;
+            // Simpan suara pegas
             _springClip = spring;
+            // Simpan suara menghilang
             _vanishClip = vanish;
+            // Simpan suara kristal
             _crystalClips = crystal;
+            // Simpan suara hitung mundur
             _countClip = count;
+            // Simpan suara mulai
             _startClip = start;
+            // Simpan suara kalah
             _gameOverClip = gameOver;
         }
 
+        // Menyambungkan musik latar
         public void ConfigureMusic(AudioClip music) => _musicClip = music;
 
-        // Berlangganan event.
-        // "+=" artinya berlangganan pengumuman. Contoh: setiap kali Nimbo memantul, JumperController
-        // mengumumkan event Bounced, lalu fungsi HandleBounced di sini ikut jalan (memutar suara + partikel).
-        // Cara ini membuat JumperController tidak perlu tahu soal suara atau partikel sama sekali.
+        // Logika persiapan: dengarkan pantulan Nimbo dan klik tombol hasil
         private void Awake()
         {
+            // Daftarkan diri supaya bisa ditemukan script lain
             Instance = this;
+            // Saat Nimbo memantul, jalankan HandleBounced
             _jumper.Bounced += HandleBounced;
+            // Saat tombol Main lagi diklik, jalankan Replay
             _hud.ReplayClicked += Replay;
+            // Saat tombol Kembali diklik, jalankan ExitToNexus
             _hud.ExitClicked += ExitToNexus;
         }
 
-        // Mulai game dan mendaftar ke hub.
-        // System.Environment.TickCount dipakai sebagai "seed" (bibit angka acak). Seed berbeda menghasilkan
-        // susunan pijakan berbeda, jadi setiap main levelnya baru. Test otomatis memakai seed tetap (11, 22, 33)
-        // supaya hasilnya bisa diulang persis.
-        // RegisterArcadeGame memberi tahu GameManager (hub) bahwa game ini sedang aktif, supaya tombol Esc
-        // bisa membuka menu jeda.
+        // Logika awal game: mulai ronde pertama dan daftarkan game ke Nexus
         private void Start()
         {
+            // Mulai ronde pertama dengan susunan awan acak
             BeginRun(System.Environment.TickCount, FirstCountdown);
+            // Daftarkan game ini ke GameManager kalau ada
             if (GameManager.Instance != null) GameManager.Instance.RegisterArcadeGame(this);
+            // Kalau AudioManager tidak ada, pakai suara cadangan
             if (AudioManager.Instance == null) StartFallbackAudio();
         }
 
-        // Suara cadangan.
-        // Semua suara biasanya lewat AudioManager milik Bootstrap. Kalau scene ini dibuka dari folder Assets
-        // lalu Play ditekan langsung, Bootstrap tidak pernah dimuat sehingga AudioManager tidak ada dan game
-        // jadi sunyi. Di situ game memasang speaker sendiri dengan volume bawaan yang sama (master 0,8,
-        // musik 0,7, efek 0,9), supaya terdengar sama seperti saat masuk lewat portal Nexus.
+        // Volume musik cadangan, sama dengan volume bawaan Nexus
         private const float FallbackMusicVolume = 0.8f * 0.7f;
+        // Volume efek suara cadangan, sama dengan volume bawaan Nexus
         private const float FallbackSfxVolume = 0.8f * 0.9f;
 
+        // Logika suara cadangan, dipakai saat scene di-Play langsung tanpa Bootstrap
         private void StartFallbackAudio()
         {
+            // Pasang speaker untuk efek suara
             _fallbackSfx = gameObject.AddComponent<AudioSource>();
+            // Jangan langsung berbunyi
             _fallbackSfx.playOnAwake = false;
+
+            // Berhenti kalau tidak ada musik
             if (_musicClip == null) return;
+            // Pasang speaker untuk musik
             var music = gameObject.AddComponent<AudioSource>();
+            // Pilih lagunya
             music.clip = _musicClip;
+            // Putar berulang
             music.loop = true;
+            // Atur volumenya
             music.volume = FallbackMusicVolume;
+            // Mulai putar musik
             music.Play();
         }
 
+        // Logika saat game ditutup: lepaskan pendaftaran dari Nexus
         private void OnDestroy()
         {
+            // Lepas pendaftaran dari GameManager
             if (GameManager.Instance != null) GameManager.Instance.UnregisterArcadeGame(this);
+            // Hapus catatan bahwa game ini aktif
             if (Instance == this) Instance = null;
         }
 
-        // Mulai satu ronde.
-        // Mengembalikan semua ke kondisi awal: skor 0, kamera di bawah, Nimbo di pijakan awal (0,0,0),
-        // pijakan lama dibersihkan lalu disusun ulang dengan seed baru, partikel dan latar dibersihkan.
-        // Dipakai saat game pertama dibuka (hitung mundur 3 detik) dan saat Main lagi (1 detik).
+        // Logika memulai ronde baru
         public void BeginRun(int seed, float countdown)
         {
+            // Mulai dari hitung mundur
             State = SkyJumpState.Countdown;
+            // Pasang lama hitung mundur
             _timer = countdown;
+            // Belum ada angka yang tampil
             _countShown = 0;
+            // Nolkan ketinggian tertinggi
             _bestAltitude = 0f;
+            // Nolkan lama bermain
             _duration = 0f;
+            // Nolkan jumlah kristal
             Crystals = 0;
+            // Hasil ronde ini belum dikirim
             _reported = false;
+            // Mulai dari area pertama
             _zone = SkyJumpRules.ZoneName(0f);
 
+            // Kembalikan kamera ke bawah
             _camera.ResetView();
+            // Susun ulang awan
             _spawner.ResetRun(seed, _camera.Top);
+            // Kembalikan Nimbo ke posisi awal
             _jumper.ResetTo(Vector3.zero);
+            // Kosongkan tampilan skor
             _hud.ResetRun();
+            // Bersihkan partikel
             _effects.Clear();
+            // Bersihkan burung dan pesawat
             _backdrop.ResetRun();
+
+            // Tampilkan petunjuk kontrol
             _hud.ShowHint("Geser mouse atau tekan A / D");
+            // Kunci kursor
             CaptureMouse(true);
         }
 
-        // Game loop: yang terjadi di setiap frame.
-        // Update dipanggil Unity sekitar 60 kali per detik. Setiap kali:
-        //   1. Hitung dt (lama frame), dibatasi maksimal 1/30 detik. Kalau laptop sempat macet,
-        //      Nimbo tidak "teleport" jauh dalam satu frame dan tidak menembus pijakan.
-        //   2. Spawner selalu jalan: menambah pijakan di atas layar, membuang yang sudah lewat di bawah.
-        //   3. Sisanya tergantung state (lihat alur permainan di atas):
-        //      Countdown -> TickCountdown, Playing -> TickPlaying, Falling -> tunggu, GameOver -> tunggu tombol.
+        // Game loop: dijalankan setiap frame
         private void Update()
         {
+            // Ambil lama frame ini, dengan batas
             float dt = Mathf.Min(Time.deltaTime, MaxStep);
+            // Berhenti kalau game sedang dijeda
             if (dt <= 0f) return;
 
+            // Perbarui awan dan item
             _spawner.Tick(dt, _camera.Bottom, _camera.Top);
+
+            // Pilih logika sesuai keadaan permainan
             switch (State)
             {
+                // Sedang hitung mundur
                 case SkyJumpState.Countdown:
+                    // Jalankan logika hitung mundur
                     TickCountdown(dt);
                     break;
+                // Sedang bermain
                 case SkyJumpState.Playing:
+                    // Jalankan logika bermain
                     TickPlaying(dt);
                     break;
+                // Sedang jatuh
                 case SkyJumpState.Falling:
+                    // Nimbo terus jatuh tanpa bisa mendarat
                     _jumper.Tick(dt, null);
+                    // Kurangi waktu tunggu
                     _timer -= dt;
+                    // Kalau waktunya habis, tampilkan kartu hasil
                     if (_timer <= 0f) ShowResult();
                     break;
+                // Kartu hasil sedang tampil
                 case SkyJumpState.GameOver:
+                    // Tekan Spasi atau Enter untuk main lagi
                     if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)) Replay();
                     break;
             }
         }
 
-        // Hitung mundur sebelum mulai.
-        // _timer berkurang dt setiap frame. CeilToInt membulatkan ke atas (2,4 detik -> "Siap 3").
-        // Tulisan dan suara hanya diganti saat angkanya berubah, bukan setiap frame.
-        // Saat _timer habis: state pindah ke Playing dan Nimbo diberi lompatan pertama (Launch).
+        // Logika hitung mundur 3, 2, 1
         private void TickCountdown(float dt)
         {
+            // Nimbo bergerak diam di tempat
             _jumper.TickIdle(dt);
+
+            // Bulatkan sisa waktu ke atas: 3, 2, 1
             int count = Mathf.CeilToInt(_timer);
+            // Kalau angkanya berubah
             if (count != _countShown && count > 0)
             {
+                // Ingat angka yang tampil
                 _countShown = count;
+                // Tampilkan angkanya di layar
                 _hud.ShowMessage($"Siap {count}", 1.1f);
+                // Bunyikan suara hitung mundur
                 Play(_countClip, 0.7f);
             }
+
+            // Kurangi sisa waktu
             _timer -= dt;
+            // Tunggu kalau waktunya belum habis
             if (_timer > 0f) return;
 
+            // Ganti keadaan jadi bermain
             State = SkyJumpState.Playing;
+            // Tampilkan tulisan Lompat!
             _hud.ShowMessage("Lompat!");
+            // Bunyikan suara mulai
             Play(_startClip, 0.7f);
+            // Nimbo melompat pertama kali
             _jumper.Launch();
         }
 
-        // Logika utama saat bermain.
-        // Urutannya setiap frame:
-        //   1. Gerakkan Nimbo (gravitasi, kontrol, cek mendarat).
-        //   2. Catat ketinggian tertinggi. Skor memakai rekor tinggi, jadi jatuh sedikit tidak mengurangi skor.
-        //   3. Cek apakah badan Nimbo menyentuh kristal atau roket (TryCollect).
-        //   4. Kamera mengikuti Nimbo naik, lalu angka skor di layar diperbarui.
-        //   5. Kalau masuk zona baru (Petang, Malam, dst.), tampilkan namanya.
-        //   6. Kalau Nimbo lebih dari 1 m di bawah tepi bawah layar -> Fall() (kalah).
+        // Logika utama saat bermain
         private void TickPlaying(float dt)
         {
+            // Tambah lama bermain
             _duration += dt;
+            // Gerakkan Nimbo
             _jumper.Tick(dt, _spawner);
+            // Nyalakan asap kalau naik roket
             _effects.SetTrail(_jumper.InRocket);
+
+            // Catat ketinggian tertinggi
             _bestAltitude = Mathf.Max(_bestAltitude, _jumper.Altitude);
 
-            // Titik ambil di tengah badan, bukan di telapak kaki.
+            // Titik tengah badan Nimbo
             Vector3 body = _jumper.transform.position + Vector3.up * 0.5f;
+            // Ambil semua item yang tersentuh badan
             while (_spawner.TryCollect(body, !_jumper.InRocket, out PickupKind kind)) Collect(kind);
 
+            // Kamera mengikuti Nimbo
             _camera.Follow(_jumper.Altitude, dt);
+            // Perbarui skor di layar
             _hud.SetProgress(Score, Meters, Crystals);
 
+            // Cek nama area di ketinggian ini
             string zone = SkyJumpRules.ZoneName(_bestAltitude);
+            // Kalau masuk area baru
             if (zone != _zone)
             {
+                // Ingat area barunya
                 _zone = zone;
+                // Tampilkan nama areanya
                 _hud.ShowMessage(zone);
             }
+
+            // Kalau Nimbo di bawah layar, jalankan logika kalah
             if (_jumper.Altitude < _camera.Bottom - 1f) Fall();
         }
 
-        // Mengambil kristal atau roket.
-        // Kristal : jumlah kristal +1 (skor +25), tampilkan "+25" di samping skor, partikel kilau, suara.
-        // Roket   : Nimbo terbang naik 100 m. Spawner disuruh menyiapkan pijakan selebar layar di titik
-        //           akhir roket (PlanRescue), supaya setelah roket habis Nimbo pasti mendarat dengan aman.
+        // Logika saat item diambil
         private void Collect(PickupKind kind)
         {
+            // Kalau yang diambil kristal
             if (kind == PickupKind.Crystal)
             {
+                // Tambah jumlah kristal
                 Crystals++;
+                // Tampilkan tulisan bonus
                 _hud.ShowBonus(SkyJumpRules.CrystalPoints);
+                // Munculkan kilau
                 _effects.Crystal(_jumper.transform.position + Vector3.up * 0.5f);
+                // Bunyikan suara kristal
                 Play(Pick(_crystalClips), 0.8f);
+                // Selesai, sisanya khusus untuk roket
                 return;
             }
+
+            // Nyalakan roket
             _jumper.StartRocket();
+            // Siapkan awan penyelamat di titik akhir roket
             _spawner.PlanRescue(_jumper.Altitude + SkyJumpRules.RocketHeight);
+            // Tampilkan tulisan Roket!
             _hud.ShowBonusText("Roket!");
+            // Bunyikan suara roket
             Play(_springClip, 1f);
         }
 
-        // Reaksi saat Nimbo mendarat dan memantul.
-        // Fungsi ini dipanggil lewat event Bounced dari JumperController. Isinya hanya "rasa":
-        // partikel debu sewarna pijakan dan suara sesuai jenis pijakan (pegas, biasa, atau rapuh).
+        // Logika saat Nimbo memantul dari awan
         private void HandleBounced(Platform platform)
         {
+            // Munculkan debu di kaki Nimbo
             _effects.Land(_jumper.transform.position, platform.Kind);
+
+            // Awan kuning: bunyikan suara pegas
             if (platform.Kind == PlatformKind.Spring) Play(_springClip, 0.9f);
+            // Awan lain: bunyikan suara pantulan
             else Play(Pick(_bounceClips), 0.6f);
-            // Pijakan rapuh: suara remuk ditambah desis hilangnya, senada dengan serpihan yang jatuh.
+
+            // Kalau awan pink
             if (platform.Kind == PlatformKind.Vanishing)
             {
+                // Bunyikan suara hancur
                 Play(_crumbleClip, 0.55f);
+                // Bunyikan suara menghilang
                 Play(_vanishClip, 0.35f);
             }
         }
 
-        // Kalah.
-        // Nimbo jatuh keluar layar. State pindah ke Falling dan ditunggu 0,6 detik (FallTime) sebelum
-        // kartu hasil muncul, supaya pemain sempat melihat Nimbo jatuh, bukan langsung dipotong.
+        // Logika jatuh: bunyi kalah, tunggu 0,6 detik sebelum hasil muncul
         private void Fall()
         {
+            // Ganti keadaan jadi jatuh
             State = SkyJumpState.Falling;
+            // Matikan asap roket
             _effects.SetTrail(false);
+            // Pasang waktu tunggu sebelum kartu hasil
             _timer = FallTime;
+            // Bunyikan suara kalah
             Play(_gameOverClip, 0.8f);
         }
 
-        // Menampilkan hasil.
-        // Kursor mouse dilepas lagi supaya pemain bisa mengklik tombol.
-        // Skor terbaik lama dibaca DULU, baru hasil dilaporkan, karena hub langsung menimpa rekor saat
-        // menerima hasil. Dengan begitu tulisan "Rekor baru!" hanya muncul kalau rekor lama benar-benar kalah.
+        // Logika menampilkan kartu hasil
         private void ShowResult()
         {
+            // Ganti keadaan jadi selesai
             State = SkyJumpState.GameOver;
+            // Lepas kursor supaya tombol bisa diklik
             CaptureMouse(false);
-            // Dibaca sebelum melapor: hub langsung menimpa skor terbaik saat menerima hasil.
+
+            // Ambil rekor lama sebelum tertimpa skor baru
             int previousBest = SaveManager.Instance != null ? SaveManager.Instance.GetHighScore(Id) : 0;
+            // Kirim hasil ke Nexus
             Report(completed: true);
+            // Tampilkan kartu hasil
             _hud.ShowResult(Score, Meters, Crystals, previousBest);
         }
 
-        /// <summary>Akhiri ronde sekarang juga. Aman dipanggil berulang.</summary>
+        // Logika mengakhiri ronde sekarang juga
         public void FinishRun()
         {
+            // Tampilkan hasil kalau sedang bermain atau jatuh
             if (State == SkyJumpState.Playing || State == SkyJumpState.Falling) ShowResult();
         }
 
+        // Logika tombol Main lagi
         public void Replay()
         {
+            // Mulai ronde baru kalau kartu hasil sedang tampil
             if (State == SkyJumpState.GameOver) BeginRun(System.Environment.TickCount, ReplayCountdown);
         }
 
+        // Logika tombol Kembali ke Nexus
         private static void ExitToNexus()
         {
+            // Pindah ke Nexus lewat GameManager
             if (GameManager.Instance != null) GameManager.Instance.GoToNexus();
         }
 
-        // Melapor hasil ke hub Nexus.
-        // Satu-satunya jalur game ke hub: EventBus.RaiseGameResult. Hub (Nexus) yang menerima lalu
-        // mengurus sisanya: menyimpan skor terbaik, papan 5 besar, Shards, dan Sigil.
-        // _reported menjaga agar satu ronde hanya dilaporkan sekali, walau fungsi ini terpanggil dua kali.
-        // hasWinState = false karena Lompat Awan tidak punya menang/kalah, hanya skor.
+        // Logika mengirim hasil ke Nexus
         private void Report(bool completed)
         {
+            // Berhenti kalau hasil sudah pernah dikirim
             if (_reported) return;
+            // Tandai hasil sudah dikirim
             _reported = true;
+
+            // Kirim hasil ronde ke Nexus
             EventBus.RaiseGameResult(new GameResult
             {
+                // ID game
                 gameId = Id,
+                // Skor akhir
                 score = Score,
+                // Game ini tidak punya kondisi menang
                 hasWinState = false,
+                // Jadi menang selalu tidak
                 won = false,
+                // Apakah ronde selesai sampai kalah
                 completed = completed,
+                // Lama bermain
                 durationSec = _duration
             });
         }
 
-        // Fungsi kontrak IArcadeGame (jeda, lanjut, keluar).
-        // Fungsi-fungsi On... dipanggil oleh GameManager (hub), bukan oleh game ini:
-        //   OnGamePause   -> saat Esc ditekan. Waktu game dihentikan oleh GameManager, jadi di sini kosong.
-        //   OnGameResume  -> saat lanjut. Kursor dikunci lagi dan gerakan mouse palsu diabaikan sesaat.
-        //   OnGameRestart -> saat Ulang. Scene dimuat ulang oleh GameManager.
-        //   OnGameExit    -> saat kembali ke Nexus. Kalau ronde masih jalan, hasilnya tetap dilaporkan.
+        // Dipanggil saat masuk game, tidak perlu isi tambahan
         public void OnGameEnter() { }
+        // Dipanggil saat dijeda, tidak perlu isi tambahan
         public void OnGamePause() { }
-        // GameManager menampilkan kursor saat jeda dan saat lanjut; di sini dikunci lagi untuk kontrol geser.
+
+        // Logika lanjut setelah jeda: kunci kursor lagi
         public void OnGameResume()
         {
+            // Kunci kursor lagi
             CaptureMouse(true);
+            // Abaikan mouse sesaat supaya Nimbo tidak melonjak
             _jumper.MuteDrag();
         }
 
-        // GameManager memuat ulang scene setelah ini; OnGameExit yang melaporkan ronde yang ditinggalkan.
+        // Logika ulang: scene dimuat ulang oleh GameManager
         public void OnGameRestart() { }
 
+        // Logika keluar di tengah permainan: hasilnya tetap dilaporkan
         public void OnGameExit()
         {
+            // Lepas kursor
             CaptureMouse(false);
-            // Sudah jatuh berarti ronde selesai, walau pemain keluar sebelum layar hasil muncul.
+            // Kalau keluar di tengah ronde
             if (State == SkyJumpState.Playing || State == SkyJumpState.Falling)
+                // Kirim hasil yang sudah didapat
                 Report(completed: State == SkyJumpState.Falling);
         }
 
-        // Kursor dikunci saat bermain.
-        // Saat bermain kursor dikunci di tengah dan disembunyikan, supaya geseran mouse bisa dibaca terus
-        // tanpa kursor keluar jendela. Saat kartu hasil atau menu jeda, kursor dilepas lagi.
+        // Logika mengunci atau melepas kursor
         private static void CaptureMouse(bool captured)
         {
+            // Kunci kursor di tengah, atau lepaskan
             Cursor.lockState = captured ? CursorLockMode.Locked : CursorLockMode.None;
+            // Sembunyikan kursor saat dikunci
             Cursor.visible = !captured;
         }
 
+        // Logika memilih satu suara secara acak supaya tidak monoton
         private static AudioClip Pick(AudioClip[] clips) =>
             clips == null || clips.Length == 0 ? null : clips[Random.Range(0, clips.Length)];
 
+        // Logika memutar suara: lewat AudioManager, atau speaker cadangan kalau tidak ada
         private void Play(AudioClip clip, float volume)
         {
+            // Kalau AudioManager ada, putar lewat situ
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(clip, volume);
+            // Kalau tidak ada, putar lewat speaker cadangan
             else if (_fallbackSfx != null && clip != null) _fallbackSfx.PlayOneShot(clip, volume * FallbackSfxVolume);
         }
     }

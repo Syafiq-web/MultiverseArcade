@@ -3,285 +3,347 @@ using UnityEngine;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
-    // JumperController: Nimbo.
-    // Mengatur gerak Nimbo. Nimbo memantul sendiri; pemain hanya mengatur kiri-kanan.
-    // Tidak memakai Rigidbody (fisika bawaan Unity). Posisi dihitung sendiri dengan rumus,
-    // supaya tinggi lompatan sama persis di semua komputer dan mudah diuji.
-    // _velocity.x = kecepatan kiri-kanan, _velocity.y = kecepatan naik (+) atau turun (-).
-    /// <summary>
-    /// Nimbo: memantul sendiri, pemain hanya mengatur arah mendatar lewat mouse atau tombol.
-    /// Geraknya dihitung sendiri (tanpa Rigidbody) supaya tinggi lompatan sama persis di semua frame rate.
-    /// Posisi transform = telapak kaki.
-    /// </summary>
+    // Mengatur gerak Nimbo: kontrol, lompat, jatuh, mendarat, dan roket
     public class JumperController : MonoBehaviour
     {
+        // Setengah lebar kaki: Nimbo masih mendarat walau 0,3 m keluar dari tepi awan
         private const float FootHalfWidth = 0.3f;
+
+        // Seberapa cepat Nimbo mencapai kecepatan gesernya
         private const float RunAcceleration = 110f;
-        // Tombol: ketukan singkat untuk geser halus, ditahan untuk melesat.
+        // Tombol diketuk sebentar: geser 55% dari kecepatan normal
         private const float TapSpeed = 0.55f;
+        // Tombol ditahan: geser 135% dari kecepatan normal
         private const float HoldSpeed = 1.35f;
+        // Butuh ditahan 0,3 detik untuk mencapai kecepatan penuh
         private const float HoldRampTime = 0.3f;
-        // Mouse: yang dibaca gerakannya, bukan posisi kursor, jadi tembus sisi layar tidak membingungkan.
+
+        // Kepekaan mouse: makin besar, makin jauh Nimbo bergeser
         private const float DragUnitsPerInput = 0.15f;
+        // Kecepatan geser terbesar dari mouse: 45 m per detik
         private const float MaxDragSpeed = 45f;
-        // Sisa gerakan yang boleh disusulkan setelah tangan berhenti; kecil supaya Nimbo ikut berhenti.
+        // Sisa geseran mouse paling banyak 1,2 m, supaya Nimbo cepat berhenti
         private const float MaxDragBacklog = 1.2f;
+        // Mouse diabaikan 0,1 detik setelah kursor dikunci
         private const float DragMuteTime = 0.1f;
 
+        // Badan Nimbo
         [SerializeField] private Transform _visual;
+        // Jambul di kepala Nimbo
         [SerializeField] private Transform _crest;
+        // Model roket di punggung Nimbo
         [SerializeField] private GameObject _rocket;
 
+        // Kecepatan Nimbo: x untuk kiri-kanan, y untuk naik-turun
         private Vector2 _velocity;
+        // Gravitasi yang sedang berlaku
         private float _gravity;
+        // Kecepatan geser yang sedang berlaku
         private float _runSpeed;
+
+        // Sudah berapa lama tombol arah ditahan
         private float _holdTime;
+        // Arah tombol yang sedang ditahan: -1 kiri, 1 kanan
         private float _holdDirection;
+        // Geseran mouse yang belum dijalankan
         private float _dragBacklog;
+        // Kecepatan geser dari mouse, untuk kemiringan badan
         private float _dragSpeed;
+        // Sisa waktu mouse diabaikan
         private float _dragMute;
+
+        // Seberapa gepeng atau melar badan Nimbo
         private float _stretch;
+        // Kecepatan perubahan gepeng-melar
         private float _stretchVelocity;
+
+        // Sudah berapa lama roket terbang, -1 berarti roket tidak menyala
         private float _rocketTime = -1f;
+        // Ketinggian Nimbo saat roket mulai menyala
         private float _rocketFromY;
 
+        // Pengumuman saat Nimbo memantul
         public event Action<Platform> Bounced;
+        // Pengumuman saat roket habis
         public event Action RocketEnded;
 
+        // Kecepatan Nimbo saat ini
         public Vector2 Velocity => _velocity;
+        // Ketinggian Nimbo saat ini
         public float Altitude => transform.position.y;
+        // Apakah Nimbo sedang naik roket
         public bool InRocket => _rocketTime >= 0f;
-        /// <summary>Pengganti input keyboard untuk test otomatis.</summary>
+
+        // Pengganti tombol, khusus untuk test otomatis
         public float? SteerOverride { get; set; }
-        /// <summary>Pengganti gerakan mouse per frame (satuan Input "Mouse X") untuk test otomatis.</summary>
+        // Pengganti mouse, khusus untuk test otomatis
         public float? DragOverride { get; set; }
 
+        // Menyambungkan bagian tubuh Nimbo (dipanggil SkyJumpBuilder)
         public void Configure(Transform visual, Transform crest, GameObject rocket)
         {
+            // Simpan badan Nimbo
             _visual = visual;
+            // Simpan jambul
             _crest = crest;
+            // Simpan model roket
             _rocket = rocket;
         }
 
+        // Logika mengembalikan Nimbo ke posisi awal setiap ronde baru
         public void ResetTo(Vector3 feet)
         {
+            // Taruh Nimbo di posisi awal
             transform.position = feet;
+            // Hentikan semua gerakan
             _velocity = Vector2.zero;
+            // Kembalikan bentuk badan ke normal
             _stretch = _stretchVelocity = 0f;
+            // Kosongkan hitungan tombol ditahan
             _holdTime = 0f;
+            // Tandai roket tidak menyala
             _rocketTime = -1f;
+            // Sembunyikan model roket
             _rocket.SetActive(false);
+            // Abaikan mouse sesaat
             MuteDrag();
+            // Pakai gravitasi dan kecepatan untuk ketinggian 0
             SetPaceFor(0f);
+            // Terapkan bentuk badan awal
             Animate(0f);
         }
 
+        // Logika lompatan pertama setelah hitung mundur
         public void Launch() => Jump(SkyJumpRules.BounceHeight);
 
-        /// <summary>Abaikan mouse sesaat: mengunci kursor menghasilkan lonjakan gerakan palsu.</summary>
+        // Logika mengabaikan mouse sesaat, karena kursor yang baru dikunci menghasilkan gerakan palsu
         public void MuteDrag()
         {
+            // Pasang waktu jeda mouse
             _dragMute = DragMuteTime;
+            // Buang sisa geseran mouse
             _dragBacklog = _dragSpeed = 0f;
         }
 
+        // Logika menyalakan roket: catat ketinggian awal dan tampilkan modelnya
         public void StartRocket()
         {
+            // Mulai hitung waktu roket
             _rocketTime = 0f;
+            // Catat ketinggian saat roket mulai
             _rocketFromY = Altitude;
+            // Tampilkan model roket
             _rocket.SetActive(true);
         }
 
-        // Gerak Nimbo setiap frame.
-        // Dipanggil SkyJumpGame setiap frame. Urutannya:
-        //   1. Baca kontrol: tombol (KeyStep) dan mouse (DragStep) -> berapa meter geser ke kiri/kanan.
-        //   2. Posisi x baru = x lama + geseran. Wrap: keluar tepi kiri muncul di kanan, dan sebaliknya.
-        //   3. Posisi y baru dengan rumus gerak + gravitasi (lihat penjelasan di bawah). Saat roket, pakai rumus roket.
-        //   4. Kalau sedang TURUN, tanya spawner: adakah pijakan yang dilewati kaki di frame ini?
-        //      Kalau ada -> Land (mendarat lalu memantul). Saat naik tidak dicek, jadi Nimbo bisa menembus
-        //      pijakan dari bawah, seperti game lompat pada umumnya.
-        //   5. Animasi badan (gepeng / melar / miring).
+        // Gerak Nimbo setiap frame
         public void Tick(float dt, PlatformSpawner spawner)
         {
+            // Berhenti kalau waktu tidak berjalan
             if (dt <= 0f) return;
+
+            // Ambil jarak geser dari tombol
             float keys = KeyStep(dt);
+            // Ambil jarak geser dari mouse
             float drag = DragStep(dt);
 
+            // Posisi Nimbo sebelum bergerak
             Vector3 from = transform.position;
+            // Posisi tujuan, awalnya sama
             Vector3 to = from;
+            // Geser kiri-kanan, tembus ke sisi seberang kalau lewat batas
             to.x = Wrap(from.x + keys + drag);
 
+            // Kalau naik roket, ketinggian mengikuti roket
             if (InRocket) to.y = RocketAltitude(dt);
+            // Kalau tidak, Nimbo melompat dan jatuh biasa
             else
             {
-                // Rumus jatuh (gravitasi), dijalankan setiap frame.
-                // Rumus fisika GLBB: y baru = y lama + v * t - 1/2 * g * t^2, lalu kecepatan dikurangi g * t.
-                // Artinya setiap frame kecepatan naik makin kecil, sampai nol di puncak, lalu negatif (jatuh).
-                // Contoh di 0 - 50 m (g = 22,22, kecepatan awal lompat v = 13,33 m/s), 60 frame per detik:
-                //   frame 1 : v = 13,33 -> naik 0,22 m, v jadi 12,96
-                //   ...       v terus berkurang 0,37 per frame
-                //   detik 0,6: v = 0, Nimbo di puncak tepat 4 m di atas pijakan
-                //   setelah itu v negatif, Nimbo turun lagi dengan lengkung yang sama.
-                // Rumus ini memakai suku 1/2 * g * t^2, bukan sekadar y += v * t, supaya hasilnya tepat
-                // walau panjang frame berbeda-beda. Lengkung lompatannya sama di laptop 30 fps maupun 144 fps.
-                to.y = from.y + _velocity.y * dt - 0.5f * _gravity * dt * dt; // posisi tinggi baru
-                _velocity.y -= _gravity * dt;                                  // gravitasi mengurangi kecepatan
+                // Rumus jatuh: ketinggian baru dari kecepatan dan gravitasi
+                to.y = from.y + _velocity.y * dt - 0.5f * _gravity * dt * dt;
+                // Gravitasi mengurangi kecepatan naik, sampai akhirnya turun
+                _velocity.y -= _gravity * dt;
             }
+            // Pindahkan Nimbo ke posisi baru
             transform.position = to;
 
-            // Cek mendarat hanya saat Nimbo sedang turun (kecepatan <= 0).
-            // Saat naik tidak dicek, sehingga Nimbo bisa menembus awan dari bawah lalu mendarat di atasnya.
-            // Cara mendeteksinya ada di PlatformSpawner.FindLanding.
+            // Cek mendarat hanya saat turun dan tidak naik roket
             if (!InRocket && _velocity.y <= 0f && spawner != null)
             {
+                // Cari awan yang permukaannya dilewati kaki
                 Platform hit = spawner.FindLanding(from.y, to.y, to.x, FootHalfWidth);
+                // Kalau ada, mendarat di awan itu
                 if (hit != null) Land(hit);
             }
+            // Perbarui animasi badan
             Animate(dt);
         }
 
-        /// <summary>Gerak diam di pijakan awal saat hitung mundur.</summary>
+        // Logika gerak diam saat hitung mundur
         public void TickIdle(float dt)
         {
+            // Badan naik-turun pelan seperti bernapas
             _stretch = Mathf.Sin(Time.time * 4f) * 0.05f;
+            // Terapkan animasinya
             Animate(dt);
         }
 
-        // Kontrol tombol A/D atau panah.
-        // Ketukan singkat = geser pelan (55% kecepatan), ditahan 0,3 detik = melesat (135%).
-        // _holdTime menghitung berapa lama tombol arah yang sama ditahan.
-        // MoveTowards: kecepatan berubah bertahap (percepatan 110 m/s^2), tidak langsung loncat,
-        // supaya gerak terasa halus tapi tetap responsif.
+        // Logika kontrol tombol A/D atau panah
         private float KeyStep(float dt)
         {
+            // Baca tombol: -1 kiri, 0 diam, 1 kanan
             float steer = Mathf.Clamp(SteerOverride ?? Input.GetAxisRaw("Horizontal"), -1f, 1f);
+            // Ambil arahnya saja
             float direction = Mathf.Approximately(steer, 0f) ? 0f : Mathf.Sign(steer);
+            // Tambah waktu ditahan, kembali ke nol kalau arahnya berubah
             _holdTime = direction != 0f && direction == _holdDirection ? _holdTime + dt : 0f;
+            // Ingat arah untuk frame berikutnya
             _holdDirection = direction;
 
+            // Makin lama ditahan, makin cepat gesernya
             float pace = Mathf.Lerp(TapSpeed, HoldSpeed, _holdTime / HoldRampTime);
+            // Ubah kecepatan secara bertahap supaya halus
             _velocity.x = Mathf.MoveTowards(_velocity.x, steer * _runSpeed * pace, RunAcceleration * dt);
+            // Kembalikan jarak geser di frame ini
             return _velocity.x * dt;
         }
 
-        // Kontrol mouse.
-        // Yang dibaca adalah GERAKAN mouse ("Mouse X"), bukan posisi kursor (kursor dikunci di tengah).
-        // Gerakan dikumpulkan di _dragBacklog, lalu dicicil maksimal 45 m/s supaya tidak loncat.
-        // Sisa yang belum terkejar dibatasi 1,2 m: begitu tangan berhenti, Nimbo juga cepat berhenti.
-        // _dragMute: 0,1 detik setelah kursor dikunci, gerakan diabaikan karena Unity mengirim lonjakan palsu.
+        // Logika kontrol mouse
         private float DragStep(float dt)
         {
+            // Baca gerakan mouse kiri-kanan
             float input = DragOverride ?? Input.GetAxisRaw("Mouse X");
+            // Kalau mouse masih dalam jeda
             if (_dragMute > 0f)
             {
+                // Kurangi sisa waktu jeda
                 _dragMute -= dt;
+                // Jangan bergeser dulu
                 return 0f;
             }
+
+            // Tambahkan gerakan mouse ke jarak yang harus ditempuh
             _dragBacklog += input * DragUnitsPerInput;
+            // Ambil sebagian, dibatasi kecepatan terbesar
             float step = Mathf.Clamp(_dragBacklog, -MaxDragSpeed * dt, MaxDragSpeed * dt);
+            // Simpan sisanya untuk frame berikutnya
             _dragBacklog = Mathf.Clamp(_dragBacklog - step, -MaxDragBacklog, MaxDragBacklog);
+            // Haluskan kecepatan mouse untuk kemiringan badan
             _dragSpeed = Mathf.Lerp(_dragSpeed, step / dt, 1f - Mathf.Exp(-20f * dt));
+            // Kembalikan jarak geser di frame ini
             return step;
         }
 
-        // Mendarat dan memantul.
-        // Kaki Nimbo diletakkan tepat di permukaan pijakan, tempo disesuaikan ketinggian baru,
-        // lalu Nimbo dilompatkan lagi: 10 m kalau pegas, 4 m kalau biasa.
-        // platform.Step() memberi tahu pijakan bahwa ia diinjak (melesak, atau mulai hancur kalau rapuh).
-        // Bounced?.Invoke mengumumkan event supaya SkyJumpGame memutar suara dan partikel.
+        // Mendarat dan memantul
         private void Land(Platform platform)
         {
+            // Ambil posisi Nimbo
             Vector3 p = transform.position;
-            // Kaki ditempelkan tepat ke permukaan. Di satu frame Nimbo bisa sudah turun sedikit di bawah
-            // permukaan (misal 0,1 m); tanpa ini lompatan berikutnya dimulai dari tempat yang lebih rendah.
+            // Samakan tinggi kaki dengan permukaan awan, supaya tidak tembus
             p.y = platform.TopY;
+            // Terapkan posisinya
             transform.position = p;
-            // Kecepatan permainan hanya berganti saat mendarat, agar satu lompatan tidak berubah lengkungnya di udara.
+
+            // Sesuaikan gravitasi dan kecepatan dengan ketinggian ini
             SetPaceFor(p.y);
+            // Lompat lagi: awan kuning lebih tinggi, awan lain biasa
             Jump(platform.Kind == PlatformKind.Spring ? SkyJumpRules.SpringHeight : SkyJumpRules.BounceHeight);
+
+            // Beri tahu awan bahwa ia diinjak
             platform.Step();
+            // Umumkan pantulan, untuk suara dan partikel
             Bounced?.Invoke(platform);
         }
 
-        // Rumus kecepatan lompat: bagian kedua dari jaminan "setiap lompatan tepat 4 meter".
-        // Fisika: benda yang dilempar ke atas dengan kecepatan v akan berhenti setelah naik h = v^2 / (2 * g).
-        // Dibalik: supaya naik tepat setinggi height, kecepatan awalnya v = akar(2 * g * height).
-        // Contoh dengan g dari SkyJumpRules.Gravity:
-        //   Di 0 - 50 m : g = 22,22 -> v = akar(2 * 22,22 * 4) = 13,33 m/s -> tinggi = 13,33^2 / 44,44 = 4,00 m
-        //   Di 500 m    : g = 45,35 -> v = akar(2 * 45,35 * 4) = 19,05 m/s -> tinggi = 19,05^2 / 90,70 = 4,00 m
-        //   Pegas       : height = 10, di 0 - 50 m v = 21,08 m/s -> tinggi 10 m.
-        // Jadi tingginya selalu tepat, karena g dan v dihitung dari tinggi yang sama.
-        // Ringkasnya urutan jaminan 4 m:
-        //   1. SkyJumpRules.Gravity : g dihitung dari tinggi 4 m dan waktu ke puncak.
-        //   2. Jump (fungsi ini)    : v dihitung dari g dan tinggi 4 m.
-        //   3. Tick                 : posisi dihitung dengan rumus GLBB setiap frame.
-        // _stretch = -0.38 membuat badan Nimbo gepeng sesaat (hanya tampilan).
+        // Rumus kecepatan lompat: v = akar(2 x g x tinggi), supaya sampai tepat di tinggi yang diminta
         private void Jump(float height)
         {
+            // Beri kecepatan ke atas yang pas untuk tinggi lompatan
             _velocity.y = Mathf.Sqrt(2f * _gravity * height);
+            // Gepengkan badan
             _stretch = -0.38f;
+            // Mulai gerakan melar dari nol
             _stretchVelocity = 0f;
         }
 
+        // Logika menyesuaikan gravitasi dan kecepatan geser dengan ketinggian
         private void SetPaceFor(float altitude)
         {
+            // Ambil gravitasi untuk ketinggian ini
             _gravity = SkyJumpRules.Gravity(altitude);
+            // Ambil kecepatan geser untuk ketinggian ini
             _runSpeed = SkyJumpRules.RunSpeed(altitude);
         }
 
-        // Gerak roket.
-        // Selama roket, gravitasi tidak dipakai. Ketinggian mengikuti kurva smoothstep p*p*(3-2p):
-        // mulai pelan, cepat di tengah, melambat di akhir. Total naik 100 m dalam 3,2 detik.
-        // Setelah selesai, roket disembunyikan dan Nimbo jatuh biasa ke pijakan penyelamat.
+        // Logika cara terbang roket
         private float RocketAltitude(float dt)
         {
+            // Catat ketinggian sebelum bergerak
             float before = Altitude;
+            // Tambah waktu terbang
             _rocketTime += dt;
+            // Ubah waktu jadi kemajuan 0 (mulai) sampai 1 (habis)
             float p = Mathf.Clamp01(_rocketTime / SkyJumpRules.RocketDuration);
+            // Hitung ketinggian: mulai pelan, cepat di tengah, melambat di akhir
             float y = _rocketFromY + SkyJumpRules.RocketHeight * p * p * (3f - 2f * p);
+            // Hitung kecepatan naik, dipakai untuk animasi badan
             _velocity.y = (y - before) / dt;
+
+            // Kalau waktu roket sudah habis
             if (p >= 1f)
             {
+                // Tandai roket mati
                 _rocketTime = -1f;
+                // Nolkan kecepatan, supaya Nimbo mulai jatuh
                 _velocity.y = 0f;
+                // Sembunyikan model roket
                 _rocket.SetActive(false);
+                // Umumkan bahwa roket habis
                 RocketEnded?.Invoke();
             }
+            // Kembalikan ketinggian baru
             return y;
         }
 
-        // Tembus sisi layar.
-        // Kalau x lewat 8,6 m di kanan, Nimbo dipindah ke kiri (dan sebaliknya). Perpindahannya tertutup
-        // dinding awan di kedua sisi layar, jadi pemain tidak melihat Nimbo "teleport".
+        // Logika tembus sisi layar: keluar dari kanan muncul di kiri, dan sebaliknya
         private static float Wrap(float x)
         {
+            // Lewat batas kanan: pindah ke kiri
             if (x > SkyJumpRules.WrapX) return x - 2f * SkyJumpRules.WrapX;
+            // Lewat batas kiri: pindah ke kanan
             return x < -SkyJumpRules.WrapX ? x + 2f * SkyJumpRules.WrapX : x;
         }
 
-        // Animasi Nimbo (squash and stretch).
-        // Hanya tampilan, tidak memengaruhi fisika:
-        //   - Gepeng saat mendarat, melar saat melesat, memakai pegas teredam (bergoyang lalu diam).
-        //   - Tinggi dikali y, lebar dibagi akar(y), jadi "volume" badan terasa tetap.
-        //   - Badan miring ke arah gerak, jambul di kepala tertinggal sedikit supaya terasa lembut.
+        // Logika animasi badan Nimbo (hanya tampilan, tidak memengaruhi lompatan)
         private void Animate(float dt)
         {
+            // Hanya kalau waktu berjalan
             if (dt > 0f)
             {
-                // Pegas teredam: gepeng saat mendarat, melar saat melesat, lalu kembali ke bentuk asal.
+                // Makin cepat naik atau turun, badan makin melar
                 float target = Mathf.Clamp(Mathf.Abs(_velocity.y) * 0.011f, 0f, 0.24f);
+                // Tarik bentuk badan ke arah itu seperti pegas
                 _stretchVelocity += ((target - _stretch) * 420f - _stretchVelocity * 24f) * dt;
+                // Terapkan perubahan bentuk, dengan batas
                 _stretch = Mathf.Clamp(_stretch + _stretchVelocity * dt, -0.45f, 0.45f);
             }
+            // Tinggi badan
             float y = 1f + _stretch;
+            // Lebar badan: makin tinggi makin kurus
             float side = 1f / Mathf.Sqrt(y);
+            // Terapkan ukuran badan
             _visual.localScale = new Vector3(side, y, side);
 
+            // Hitung kemiringan dari kecepatan geser
             float lean = Mathf.Clamp((_velocity.x + _dragSpeed) / _runSpeed, -1.4f, 1.4f);
+            // Hitung kehalusan gerak
             float blend = dt > 0f ? 1f - Mathf.Exp(-14f * dt) : 1f;
+            // Miringkan badan pelan-pelan ke arah gerak
             _visual.localRotation = Quaternion.Slerp(_visual.localRotation, Quaternion.Euler(0f, -lean * 32f, -lean * 14f), blend);
-            // Jambul tertinggal dari badan supaya Nimbo terasa lembut.
+
+            // Hitung kemiringan jambul dari kecepatan naik-turun
             float drag = Mathf.Clamp(-_velocity.y * 1.6f, -28f, 34f);
+            // Gerakkan jambul lebih lambat dari badan
             _crest.localRotation = Quaternion.Slerp(_crest.localRotation, Quaternion.Euler(drag, 0f, lean * 30f), blend * 0.6f);
         }
     }
