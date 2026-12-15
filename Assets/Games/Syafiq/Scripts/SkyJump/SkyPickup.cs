@@ -4,6 +4,11 @@ namespace MultiverseArcade.Syafiq.SkyJump
 {
     public enum PickupKind { Crystal, Rocket }
 
+    // SkyPickup: kristal dan roket.
+    // Satu objek untuk dua jenis benda; Setup menyalakan model kristal atau model roket.
+    // Tick membuatnya naik-turun pelan (sin) dan berputar supaya menarik perhatian.
+    // Touches: kena kalau jarak titik badan Nimbo ke benda lebih kecil dari radiusnya.
+    // Dipakai sqrMagnitude (jarak kuadrat) supaya tidak perlu menghitung akar, lebih ringan.
     /// <summary>Benda yang bisa diambil: kristal (bonus skor) atau roket.</summary>
     public class SkyPickup : MonoBehaviour
     {

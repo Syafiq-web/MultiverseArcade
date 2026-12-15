@@ -13,16 +13,17 @@ MonoBehaviour:
   m_Name: GameInfo_Prima
   m_EditorClassIdentifier: 
   id: prima
-  displayName: Prima Arcade Project
+  displayName: Restaurant Rush
   sceneName: Game_Prima
   thumbnail: {fileID: 0}
-  genre: Coming Soon
-  description: Game arcade 3D oleh Prima. Dalam tahap perancangan.
-  controlsHint: Segera hadir
-  isEnabled: 0
+  genre: Simulasi / Time Management
+  description: Layani pelanggan restoran, ambil pesanan dari dapur, bersihkan meja,
+    dan raih target pendapatan sebelum waktu habis.
+  controlsHint: 'Q: Pelanggan | 1-6: Meja | E: Dapur | F: Cuci Piring | Esc: Pause'
+  isEnabled: 1
   ownerName: Prima
-  themeColor: {r: 0.62, g: 0.47, b: 1, a: 1}
-  sigilThresholds: 000000000000000000000000
-  scoreLabel: Score
+  themeColor: {r: 0.96, g: 0.65, b: 0.22, a: 1}
+  sigilThresholds: 640000009001000052030000
+  scoreLabel: Coins
   previewClip: {fileID: 0}
-  musicStem: {fileID: 0}
+  musicStem: {fileID: 8300000, guid: 7fb5ae0ea2b23924fa951ff7e971ec1e, type: 3}

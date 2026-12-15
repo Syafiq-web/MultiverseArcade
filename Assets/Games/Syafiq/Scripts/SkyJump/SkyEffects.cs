@@ -2,6 +2,13 @@ using UnityEngine;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
+    // SkyEffects: partikel.
+    // Partikel = banyak gambar kecil yang muncul, bergerak, lalu hilang. Di sini dipakai untuk "rasa":
+    //   Land    : debu awan ke kiri-kanan kaki (dan serpihan kalau rapuh, percikan kalau pegas).
+    //   Crystal : kilau melingkar 9 titik.
+    //   SetTrail: asap roket menyala/mati.
+    // Emit menembakkan satu partikel dengan posisi, kecepatan, ukuran, dan warna tertentu.
+    // Sengaja tidak ada getar layar supaya tidak terlalu ramai.
     /// <summary>
     /// Partikel kecil untuk setiap peristiwa: debu awan saat mendarat, serpihan saat pijakan hancur,
     /// percikan saat pegas, kilau saat kristal, dan asap saat roket. Sengaja tanpa getar layar.

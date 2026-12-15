@@ -5,6 +5,10 @@ using UnityEngine.UI;
 
 namespace MultiverseArcade.Syafiq.SkyJump
 {
+    // SkyJumpHUD: tampilan skor dan hasil.
+    // Semua teks di layar: skor besar di tengah atas, status di kirinya (Siap 3, Lompat!, nama zona),
+    // bonus di kanannya (+25, Roket!), detail tinggi/kristal di bawahnya, dan kartu hasil saat kalah.
+    // HUD tidak menghitung skor. Ia hanya menampilkan angka yang dikirim SkyJumpGame.
     /// <summary>
     /// Skor selama main dan layar hasil. Pesan hanya muncul di baris skor (status di kiri, bonus di kanan)
     /// supaya tidak pernah menutupi Nimbo atau pijakan.
@@ -98,6 +102,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _messageAge = 0f;
         }
 
+        // Bonus beruntun di HUD.
+        // Kalau kristal diambil sebelum tulisan bonus sebelumnya hilang, angkanya dijumlahkan
+        // (+25, +50, +75...). Kalau sudah lewat, mulai lagi dari +25.
         /// <summary>Bonus beruntun dijumlahkan di samping skor, lalu angka skor ikut mengejar.</summary>
         public void ShowBonus(int points)
         {
@@ -113,6 +120,9 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _punch = 1f;
         }
 
+        // Kartu hasil di HUD saat kalah.
+        // Judul "Rekor baru!" hanya kalau skor melebihi rekor lama, selain itu "Nimbo jatuh".
+        // Kartu tidak langsung muncul: di Update, transparansinya naik pelan (fade in) dan ukurannya membesar.
         public void ShowResult(int score, int meters, int crystals, int previousBest)
         {
             _resultTitle.text = score > previousBest ? "Rekor baru!" : "Nimbo jatuh";
@@ -123,6 +133,12 @@ namespace MultiverseArcade.Syafiq.SkyJump
             _resultGroup.interactable = _resultGroup.blocksRaycasts = true;
         }
 
+        // Animasi HUD setiap frame.
+        // Memakai unscaledDeltaTime (waktu asli) supaya animasi tetap jalan walau game dijeda.
+        //   - Skor yang tampil MENGEJAR skor asli dengan Lerp, jadi angkanya mengalir naik, tidak meloncat.
+        //   - Saat bonus, skor membesar sesaat (_punch) lalu kembali.
+        //   - Status dan bonus memudar (alpha turun) lalu hilang.
+        //   - Posisi status dan bonus mengikuti lebar angka skor, karena skor bisa jadi 3 atau 4 digit.
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;

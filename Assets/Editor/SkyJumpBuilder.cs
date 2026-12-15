@@ -16,6 +16,13 @@ using UnityEngine.UI;
 
 namespace MultiverseArcade.EditorTools
 {
+    // SkyJumpBuilder: scene dibuat oleh kode.
+    // Scene Game_Syafiq tidak disusun dengan drag-and-drop, tapi dibangun oleh skrip ini lewat menu
+    // Multiverse > Build Lompat Awan. Builder membuat ulang semuanya dari nol: lampu, kamera, Nimbo,
+    // cetakan pijakan/kristal/roket, HUD, partikel, latar, lalu menyambungkannya lewat Configure.
+    // Keuntungannya: scene bisa dibuat ulang kapan saja dengan hasil sama, dan perubahan tercatat di kode.
+    // Akibatnya: edit manual langsung di scene akan hilang saat builder dijalankan lagi.
+    // Skrip ini hanya ada di Unity Editor (folder Editor), tidak ikut ke game yang di-build.
     /// <summary>
     /// Membangun scene Game_Syafiq (Lompat Awan). Hanya jalan lewat menu atau -executeMethod;
     /// edit manual di scene akan hilang saat builder dijalankan ulang.
@@ -54,6 +61,12 @@ namespace MultiverseArcade.EditorTools
             }
         }
 
+        // Urutan membangun scene.
+        // 1. Buat scene kosong.   2. Lampu dan kamera (+ warna langit, awan samping).
+        // 3. Nimbo dan roketnya.  4. Spawner beserta cetakan pijakan dan kristal (nonaktif).
+        // 5. HUD.                 6. Partikel.          7. Latar burung, pesawat, bintang.
+        // 8. SkyJumpGame dan sambungkan semuanya (Configure, ConfigureEffects, ConfigureAudio).
+        // 9. Simpan scene ke Assets/Games/Syafiq/Scenes/Game_Syafiq.unity.
         private static void Build()
         {
             Directory.CreateDirectory(MaterialDir);

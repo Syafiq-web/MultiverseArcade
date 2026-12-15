@@ -7,14 +7,17 @@ namespace MultiverseArcade.Jaya
     {
         [SerializeField] private Transform movementCamera;
         [SerializeField, Min(0f)] private float moveSpeed = 5f;
+        [SerializeField, Min(0f)] private float elementalMoveSpeed = 4f;
         [SerializeField, Min(0f)] private float acceleration = 20f;
 
         private Rigidbody body;
+        private ElementFormController forms;
         private Vector2 moveInput;
 
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            forms = GetComponent<ElementFormController>();
         }
 
         private void Update()
@@ -34,7 +37,9 @@ namespace MultiverseArcade.Jaya
             // Proyeksi arah kanan menjaga kontrol tetap sejajar layar, bahkan saat kamera tegak lurus ke bawah.
             Vector3 right = Vector3.ProjectOnPlane(movementCamera.right, Vector3.up).normalized;
             Vector3 forward = Vector3.Cross(right, Vector3.up);
-            Vector3 targetVelocity = (right * moveInput.x + forward * moveInput.y) * moveSpeed;
+            float speed = forms != null && forms.CurrentForm != ElementFormController.Form.Normal
+                ? elementalMoveSpeed : moveSpeed;
+            Vector3 targetVelocity = (right * moveInput.x + forward * moveInput.y) * speed;
 
             // Pertahankan kecepatan vertikal agar gravitasi tetap mengatur jatuhnya bola.
             Vector3 velocity = body.velocity;

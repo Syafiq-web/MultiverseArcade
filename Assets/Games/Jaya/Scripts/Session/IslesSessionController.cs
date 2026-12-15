@@ -1,3 +1,4 @@
+using MultiverseArcade.Core;
 using TMPro;
 using UnityEngine;
 
@@ -7,30 +8,65 @@ namespace MultiverseArcade.Jaya
     public sealed class IslesSessionController : MonoBehaviour
     {
         [SerializeField] private TMP_Text statusText;
+        [SerializeField] private IslesResultPanel resultPanel;
 
         private IslesRespawn respawn;
+        private ElementFormController forms;
         private EnergyCore carriedCore;
-        private bool completed;
+        private bool isPaused;
+        private bool runStopped;
+        private string status;
+        private float hintUntil;
+
+        internal bool HasCore => carriedCore != null;
+        internal bool IsCompleted { get; private set; }
+        internal float ElapsedSeconds { get; private set; }
+        private bool IsPlaying => !runStopped && !isPaused && Time.timeScale > 0f;
 
         private void Awake()
         {
             respawn = GetComponent<IslesRespawn>();
+            forms = GetComponent<ElementFormController>();
             SetStatus("Elemental Isles");
         }
 
         private void OnEnable()
         {
             respawn.Respawned += OnRespawned;
+            forms.TransformationBlocked += ShowBlockedHint;
         }
 
         private void OnDisable()
         {
             respawn.Respawned -= OnRespawned;
+            forms.TransformationBlocked -= ShowBlockedHint;
+        }
+
+        private void Update()
+        {
+            if (!IsPlaying)
+            {
+                return;
+            }
+
+            ElapsedSeconds += Time.deltaTime;
+            if (hintUntil > 0f && ElapsedSeconds >= hintUntil)
+            {
+                SetStatus(status);
+            }
+        }
+
+        internal void SetPaused(bool paused) => isPaused = paused;
+
+        internal void StopRun()
+        {
+            runStopped = true;
+            StopAllCoroutines();
         }
 
         internal void Collect(EnergyCore core)
         {
-            if (completed || carriedCore != null)
+            if (!IsPlaying || carriedCore != null)
             {
                 return;
             }
@@ -42,7 +78,7 @@ namespace MultiverseArcade.Jaya
 
         internal void ReachGate()
         {
-            if (completed)
+            if (!IsPlaying)
             {
                 return;
             }
@@ -53,19 +89,35 @@ namespace MultiverseArcade.Jaya
                 return;
             }
 
-            completed = true;
+            IsCompleted = true;
+            StopRun();
             GetComponent<IslesBallController>().enabled = false;
-            GetComponent<ElementFormController>().enabled = false;
+            forms.enabled = false;
             Rigidbody body = GetComponent<Rigidbody>();
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             body.isKinematic = true;
             SetStatus("Gerbang terbuka. Elemental Isles selesai!");
+            if (resultPanel != null)
+            {
+                resultPanel.Show(ElapsedSeconds);
+            }
+
+            EventBus.RaiseGameResult(new GameResult
+            {
+                gameId = IslesGameEntry.Id,
+                // Nexus mengurutkan skor tertinggi, jadi waktu yang lebih singkat mendapat skor lebih tinggi.
+                score = Mathf.Max(1, 1000 - Mathf.CeilToInt(ElapsedSeconds)),
+                hasWinState = true,
+                won = true,
+                completed = true,
+                durationSec = ElapsedSeconds
+            });
         }
 
         private void OnRespawned(IslesCheckpoint checkpoint)
         {
-            if (completed || carriedCore == null)
+            if (!IsPlaying || carriedCore == null)
             {
                 return;
             }
@@ -78,9 +130,20 @@ namespace MultiverseArcade.Jaya
 
         private void SetStatus(string message)
         {
+            status = message;
+            hintUntil = 0f;
             if (statusText != null)
             {
                 statusText.text = message;
+            }
+        }
+
+        private void ShowBlockedHint()
+        {
+            if (statusText != null && IsPlaying)
+            {
+                statusText.text = "Ruang terlalu sempit untuk berubah.";
+                hintUntil = ElapsedSeconds + 2f;
             }
         }
     }
