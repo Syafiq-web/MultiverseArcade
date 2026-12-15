@@ -8,6 +8,11 @@ namespace MultiverseArcade.Brili
     /// <summary>
     /// Pengelola utama Tempest Defense (Tahap 1: Wave awal, koin, Castle HP, skor, dan HUD).
     /// </summary>
+    // FLOW UTAMA GAME: Mengatur alur permainan Tempest Defense dari Wave 1 sampai Menang/Kalah.
+    // - CREATE: Memunculkan musuh tiap wave lewat Coroutine (SpawnWave -> Instantiate) dan melapor hasil (EventBus.RaiseGameResult).
+    // - READ  : Membaca pilihan menara aktif (Standar/Cepat), cek koin cukup (TrySpendCoins), dan cek sisa musuh di akhir Wave 5.
+    // - UPDATE: Memperbarui Koin, Castle HP, Skor, Wave, teks HUD, dan panel EndGamePanel (Menang/Kalah).
+    // - DELETE: Saat ResetMatchInPlace() (Coba Lagi mandiri), menghapus seluruh musuh, menara, dan peluru lama di scene.
     public class CastleDefenseManager : MonoBehaviour
     {
         public static CastleDefenseManager Instance { get; private set; }
@@ -67,6 +72,7 @@ namespace MultiverseArcade.Brili
             Instance = this;
         }
 
+        // Memulai sesi permainan baru: reset koin, HP kastil, skor, HUD, lalu jalankan Coroutine Wave
         public void StartDefense()
         {
             if (_hasStarted) return;
@@ -88,6 +94,7 @@ namespace MultiverseArcade.Brili
             _waveCoroutine = StartCoroutine(RunAllWavesRoutine());
         }
 
+        // Memotong koin saat pemain membangun menara; mengembalikan false jika koin kurang
         public bool TrySpendCoins(int amount)
         {
             if (IsGameOver || Coins < amount) return false;
@@ -122,6 +129,7 @@ namespace MultiverseArcade.Brili
                 : $"Menara: Standar ({standardTowerCost} Koin)";
         }
 
+        // Memberikan hadiah koin & skor setiap kali musuh berhasil dihancurkan
         public void OnEnemyEliminated(int coinReward, int scoreReward)
         {
             if (IsGameOver) return;
@@ -130,6 +138,7 @@ namespace MultiverseArcade.Brili
             UpdateHUD();
         }
 
+        // Mengurangi HP kastil saat musuh lolos; jika HP habis (<= 0), permainan berakhir kalah
         public void DamageCastle(int damage)
         {
             if (IsGameOver) return;
@@ -149,6 +158,7 @@ namespace MultiverseArcade.Brili
             ReportResult(false, false);
         }
 
+        // Mengatur urutan 5 Wave bertahap (Normal -> Fast -> Tank) lalu cek kondisi Menang
         private IEnumerator RunAllWavesRoutine()
         {
             // Wave 1: 5 Normal
@@ -171,6 +181,7 @@ namespace MultiverseArcade.Brili
             }
         }
 
+        // Menampilkan pengumuman wave di tengah layar lalu memunculkan musuh satu per satu sesuai jeda
         private IEnumerator SpawnWave(int waveNumber, int normalCount, int fastCount, int tankCount)
         {
             if (IsGameOver) yield break;
@@ -223,6 +234,7 @@ namespace MultiverseArcade.Brili
             }
         }
 
+        // Mengakhiri match (Menang/Kalah), membekukan waktu, memunculkan EndGamePanel, dan melapor ke Hub
         private void EndMatch(bool won)
         {
             if (IsGameOver) return;
@@ -252,6 +264,7 @@ namespace MultiverseArcade.Brili
             ReportResult(won, true);
         }
 
+        // Mengulang permainan: lewat SceneLoader jika dari Hub, atau reset objek langsung jika tes mandiri
         public void RestartGame()
         {
             Time.timeScale = 1.0f;
@@ -265,6 +278,7 @@ namespace MultiverseArcade.Brili
             ResetMatchInPlace();
         }
 
+        // Kembali ke Nexus (Main Menu kelompok) lewat GameManager/SceneLoader/GameOverlayUI
         public void GoToMainMenu()
         {
             Time.timeScale = 1.0f;
@@ -323,6 +337,7 @@ namespace MultiverseArcade.Brili
             if (pausePanel != null && !active) pausePanel.gameObject.SetActive(false);
         }
 
+        // Mengirim hasil match tepat satu kali ke EventBus global untuk dihitung hadiahnya oleh Hub
         private void ReportResult(bool won, bool completed)
         {
             if (_resultReported) return;

@@ -2,6 +2,10 @@ using UnityEngine;
 
 namespace MultiverseArcade.Brili
 {
+    // FLOW: Mengatur perilaku menara otomatis (deteksi -> bidik -> tembak).
+    // 1. READ semua musuh aktif (FindObjectsOfType<EnemyWaypoint>) lalu pilih yang terdekat dalam batas range.
+    // 2. UPDATE rotasi kepala menara (turretHead) agar menghadap target.
+    // 3. Jika cooldown tembak habis, CREATE objek peluru (Instantiate) dan kirim target serta damage-nya.
     public class TowerTurret : MonoBehaviour
     {
         [Header("Statistik Menara")]
@@ -16,6 +20,7 @@ namespace MultiverseArcade.Brili
 
         private float _fireCooldown;
 
+        // Setiap frame: cari musuh terdekat, putar laras ke arahnya, lalu tembak jika cooldown habis
         private void Update()
         {
             EnemyWaypoint target = FindNearestEnemy();
@@ -41,6 +46,7 @@ namespace MultiverseArcade.Brili
             }
         }
 
+        // Mencari semua musuh aktif dan memilih satu yang jaraknya paling dekat dalam batas radius range
         private EnemyWaypoint FindNearestEnemy()
         {
             EnemyWaypoint[] enemies = FindObjectsOfType<EnemyWaypoint>();
@@ -59,6 +65,7 @@ namespace MultiverseArcade.Brili
             return nearest;
         }
 
+        // Memunculkan prefab peluru di FirePoint dan mengirimkan target serta damage ke peluru tersebut
         private void Shoot(Transform target)
         {
             if (bulletPrefab == null) return;
