@@ -15,12 +15,14 @@ namespace MultiverseArcade.Jaya
         [SerializeField] private Behaviour gameOverlay;
         [SerializeField] private GameObject pauseButton;
 
+        // Tombol dihubungkan ke metode navigasi, sehingga tidak perlu memuat scene dari kode UI lain.
         private void Awake()
         {
             replayButton.onClick.AddListener(Replay);
             nexusButton.onClick.AddListener(ReturnToNexus);
         }
 
+        // Terima durasi akhir dari sesi; hentikan orbit dan serahkan fokus serta kursor ke panel.
         internal void Show(float elapsedSeconds)
         {
             int seconds = Mathf.FloorToInt(elapsedSeconds);
@@ -37,6 +39,7 @@ namespace MultiverseArcade.Jaya
             }
         }
 
+        // Memuat ulang scene agar timer, pickup, rintangan, dan status ronde kembali ke keadaan awal.
         private void Replay()
         {
             GetSceneLoader().RestartCurrentScene();

@@ -4,9 +4,11 @@ namespace MultiverseArcade.Jaya
 {
     public sealed class BurnableRoot : MonoBehaviour
     {
+        // Pisahkan model yang terlihat dan collider solid agar keduanya bisa dimatikan saat terbakar.
         [SerializeField] private GameObject rootVisual;
         [SerializeField] private BoxCollider rootCollider;
         [SerializeField] private IslesRespawn playerRespawn;
+        // Isi dengan checkpoint area; kosong berarti akar pulih jika pemain respawn di titik awal.
         [SerializeField] private IslesCheckpoint resetCheckpoint;
 
         private bool isBurned;
@@ -29,6 +31,7 @@ namespace MultiverseArcade.Jaya
 
         internal void TryBurn(Collider contact)
         {
+            // Bola sudah mengecek bentuk Api. Cocokkan collider supaya hanya akar yang disentuh yang hilang.
             if (!isActiveAndEnabled || isBurned || contact != rootCollider || rootVisual == null)
             {
                 return;

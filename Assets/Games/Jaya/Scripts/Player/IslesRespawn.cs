@@ -6,6 +6,7 @@ namespace MultiverseArcade.Jaya
     [RequireComponent(typeof(Rigidbody))]
     public sealed class IslesRespawn : MonoBehaviour
     {
+        // Checkpoint adalah titik awal. Fall Height menentukan batas Y yang memicu respawn.
         [SerializeField] private Transform checkpoint;
         [SerializeField] private float fallHeight = -5f;
 
@@ -28,6 +29,7 @@ namespace MultiverseArcade.Jaya
 
         private void FixedUpdate()
         {
+            // Jalur awal dipakai hingga pemain mengaktifkan checkpoint yang punya komponen IslesCheckpoint.
             Transform spawnPoint = activeCheckpoint != null ? activeCheckpoint.transform : checkpoint;
             if (spawnPoint == null || body.position.y >= fallHeight)
             {
@@ -44,6 +46,7 @@ namespace MultiverseArcade.Jaya
             body.rotation = spawnPoint.rotation;
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
+            // Beri tahu rintangan dan sesi setelah bola sudah dipindahkan. Null berarti kembali ke titik awal.
             Respawned?.Invoke(activeCheckpoint);
         }
     }

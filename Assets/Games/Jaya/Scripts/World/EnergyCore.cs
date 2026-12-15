@@ -5,6 +5,7 @@ namespace MultiverseArcade.Jaya
     [RequireComponent(typeof(BoxCollider))]
     public sealed class EnergyCore : MonoBehaviour
     {
+        // Inti mendeteksi sentuhan; sesi memutuskan apakah inti bisa diambil dan kapan harus muncul kembali.
         private void OnTriggerEnter(Collider other)
         {
             Rigidbody player = other.attachedRigidbody;

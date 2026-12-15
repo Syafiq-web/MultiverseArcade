@@ -5,6 +5,7 @@ namespace MultiverseArcade.Jaya
 {
     public sealed class IslesGameEntry : MonoBehaviour, IArcadeGame
     {
+        // ID ini menghubungkan data portal di registry Nexus dengan hasil yang dilaporkan sesi.
         internal const string Id = "jaya";
 
         [SerializeField] private IslesSessionController session;
@@ -13,6 +14,7 @@ namespace MultiverseArcade.Jaya
         private AudioManager musicManager;
 
         public string GameId => Id;
+        // GameManager membaca properti ini sebelum membuka menu jeda, termasuk setelah menang.
         public bool CanPause => session != null && !session.IsCompleted;
 
         private void Start()
@@ -51,6 +53,7 @@ namespace MultiverseArcade.Jaya
             }
 
             musicManager = AudioManager.Instance;
+            // Pakai volume global saat masuk melalui hub; AudioSource lokal hanya untuk Play langsung.
             if (musicManager != null)
             {
                 musicManager.PlayMusic(localMusic.clip, fadeDuration: 0f);
@@ -75,6 +78,7 @@ namespace MultiverseArcade.Jaya
             }
         }
 
+        // Akhiri ronde dan hentikan sumber musik yang dipakai sebelum berpindah scene.
         public void OnGameExit()
         {
             StopAllCoroutines();

@@ -4,6 +4,8 @@ namespace MultiverseArcade.Jaya
 {
     public sealed class IslesOrbitCamera : MonoBehaviour
     {
+        // Target diisi dengan bola. Distance dan Height mengatur jarak horizontal dan tinggi kamera.
+        // Sensitivity yang lebih besar membuat putaran mouse lebih cepat tanpa mengubah kecepatan bola.
         [SerializeField] private Transform target;
         [SerializeField, Min(0.1f)] private float distance = 4.5f;
         [SerializeField, Min(0f)] private float height = 1.2f;
@@ -17,6 +19,7 @@ namespace MultiverseArcade.Jaya
             yaw = transform.eulerAngles.y;
         }
 
+        // Ikuti posisi bola setelah pembaruan frame; menu jeda dan kehilangan fokus melepas kursor.
         private void LateUpdate()
         {
             bool canCaptureCursor = target != null && Application.isFocused && Time.timeScale > 0f;

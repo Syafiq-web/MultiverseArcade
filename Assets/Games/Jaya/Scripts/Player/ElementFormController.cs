@@ -7,8 +7,11 @@ namespace MultiverseArcade.Jaya
     [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
     public sealed class ElementFormController : MonoBehaviour
     {
+        // Nilai enum tersimpan pada komponen stasiun; angka ini bukan pemetaan tombol 1/2/3.
         internal enum Form { Fire = 0, Ice = 1, Normal = 2 }
 
+        // Elemental Diameter di Inspector menentukan ukuran Api dan Es serta celah yang bisa dilewati.
+        // Material hanya mengubah tampilan; aturan puzzle membaca bentuk aktif dari CurrentForm.
         [FormerlySerializedAs("fireDiameter")]
         [SerializeField, Min(0.01f)] private float elementalDiameter = 1.2f;
         [SerializeField] private Material fireMaterial;
@@ -42,6 +45,7 @@ namespace MultiverseArcade.Jaya
 
         private void Update()
         {
+            // Prisma membuka tombol angka. Stasiun memanggil TrySelectForm lewat trigger-nya sendiri.
             if (!hasPrism || Time.timeScale <= 0f)
             {
                 return;
@@ -79,6 +83,7 @@ namespace MultiverseArcade.Jaya
                 return;
             }
 
+            // Api dan Es sama besar, jadi tes ruang hanya diperlukan saat berangkat dari Normal.
             if (currentForm == Form.Normal && !TryGrow())
             {
                 return;
@@ -109,6 +114,7 @@ namespace MultiverseArcade.Jaya
             // Naikkan pusat sesuai selisih radius supaya bagian bawah bola tetap di permukaan yang sama.
             Vector3 centerLift = Vector3.up * (elementalRadius - normalRadius);
             Vector3 targetCenter = currentCenter + centerLift;
+            // Uji ruang pada ukuran tujuan tanpa memindahkan bola; trigger bukan penghalang fisik.
             foreach (Collider obstacle in Physics.OverlapSphere(
                 targetCenter, elementalRadius - 0.005f, Physics.AllLayers, QueryTriggerInteraction.Ignore))
             {
@@ -131,6 +137,7 @@ namespace MultiverseArcade.Jaya
             body.position += centerLift + centerOffset * (1f - scaleMultiplier);
         }
 
+        // Akar memakai collider solid. Hanya bentuk Api yang boleh meminta akar terbakar.
         private void OnCollisionStay(Collision collision)
         {
             if (currentForm != Form.Fire)
@@ -146,6 +153,7 @@ namespace MultiverseArcade.Jaya
             }
         }
 
+        // Kembalikan skala dan material awal tanpa menghapus Prisma, termasuk saat respawn.
         public void ResetToNormal()
         {
             if (currentForm == Form.Normal)

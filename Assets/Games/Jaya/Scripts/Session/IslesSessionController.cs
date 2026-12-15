@@ -20,6 +20,7 @@ namespace MultiverseArcade.Jaya
 
         internal bool HasCore => carriedCore != null;
         internal bool IsCompleted { get; private set; }
+        // Satu sumber durasi untuk HUD, panel hasil, dan laporan GameResult ke Nexus.
         internal float ElapsedSeconds { get; private set; }
         private bool IsPlaying => !runStopped && !isPaused && Time.timeScale > 0f;
 
@@ -49,6 +50,7 @@ namespace MultiverseArcade.Jaya
                 return;
             }
 
+            // deltaTime mengikuti laju waktu Unity. hintUntil di bawah hanya untuk masa tampil petunjuk.
             ElapsedSeconds += Time.deltaTime;
             if (hintUntil > 0f && ElapsedSeconds >= hintUntil)
             {
@@ -64,6 +66,7 @@ namespace MultiverseArcade.Jaya
             StopAllCoroutines();
         }
 
+        // Simpan objek inti agar bisa diaktifkan lagi di tempat asal ketika pemain respawn.
         internal void Collect(EnergyCore core)
         {
             if (!IsPlaying || carriedCore != null)
@@ -89,6 +92,7 @@ namespace MultiverseArcade.Jaya
                 return;
             }
 
+            // Hentikan ronde sebelum menampilkan panel dan mengirim hasil agar sentuhan berikutnya diabaikan.
             IsCompleted = true;
             StopRun();
             GetComponent<IslesBallController>().enabled = false;
@@ -103,6 +107,7 @@ namespace MultiverseArcade.Jaya
                 resultPanel.Show(ElapsedSeconds);
             }
 
+            // Hub menerima fakta pertandingan; penghitungan Shards dan Sigil tetap milik Nexus.
             EventBus.RaiseGameResult(new GameResult
             {
                 gameId = IslesGameEntry.Id,
@@ -115,6 +120,7 @@ namespace MultiverseArcade.Jaya
             });
         }
 
+        // Respawn mengembalikan Inti jika sedang dibawa, tanpa mereset durasi ronde.
         private void OnRespawned(IslesCheckpoint checkpoint)
         {
             if (!IsPlaying || carriedCore == null)
@@ -143,6 +149,7 @@ namespace MultiverseArcade.Jaya
             if (statusText != null && IsPlaying)
             {
                 statusText.text = "Ruang terlalu sempit untuk berubah.";
+                // Angka 2 menentukan lama petunjuk, bukan laju timer.
                 hintUntil = ElapsedSeconds + 2f;
             }
         }

@@ -5,7 +5,10 @@ namespace MultiverseArcade.Jaya
     [RequireComponent(typeof(Rigidbody))]
     public sealed class IslesBallController : MonoBehaviour
     {
+        // Arah tombol mengikuti kamera ini, bukan sumbu tetap di dunia.
         [SerializeField] private Transform movementCamera;
+        // Move Speed untuk Normal, Elemental Move Speed untuk Api dan Es, dalam unit/detik.
+        // Acceleration mengatur seberapa cepat bola mencapai kecepatan target atau berhenti.
         [SerializeField, Min(0f)] private float moveSpeed = 5f;
         [SerializeField, Min(0f)] private float elementalMoveSpeed = 4f;
         [SerializeField, Min(0f)] private float acceleration = 20f;
@@ -22,11 +25,13 @@ namespace MultiverseArcade.Jaya
 
         private void Update()
         {
+            // Baca Input Manager setiap frame; batasi panjang input agar diagonal tidak lebih cepat.
             moveInput = Vector2.ClampMagnitude(new Vector2(
                 Input.GetAxisRaw("Horizontal"),
                 Input.GetAxisRaw("Vertical")), 1f);
         }
 
+        // Perubahan velocity dilakukan pada langkah fisika Unity, terpisah dari pembacaan tombol.
         private void FixedUpdate()
         {
             if (movementCamera == null)

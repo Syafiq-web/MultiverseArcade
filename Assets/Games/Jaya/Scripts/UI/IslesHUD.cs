@@ -8,6 +8,7 @@ namespace MultiverseArcade.Jaya
     {
         [SerializeField] private ElementFormController forms;
         [SerializeField] private IslesSessionController session;
+        // Referensi teks timer di tengah bawah. Posisi dan ukuran huruf diatur pada objek TMP di scene.
         [SerializeField] private TMP_Text timerText;
 
         private TMP_Text display;
@@ -26,6 +27,7 @@ namespace MultiverseArcade.Jaya
                 return;
             }
 
+            // HUD membaca status dari pemain dan sesi; pemformatan detik tidak mengubah durasi asli.
             var next = (seconds: Mathf.FloorToInt(session.ElapsedSeconds),
                 form: forms.CurrentForm, prism: forms.HasPrism, core: session.HasCore);
             if (timerText != null && next.seconds != displayed.seconds)
@@ -33,6 +35,7 @@ namespace MultiverseArcade.Jaya
                 timerText.text = $"Waktu: {next.seconds / 60:00}:{next.seconds % 60:00}";
             }
 
+            // Perbarui petunjuk kiri atas hanya saat bentuk, Prisma, atau Inti berubah.
             bool infoChanged = displayed.seconds < 0 || next.form != displayed.form ||
                                next.prism != displayed.prism || next.core != displayed.core;
             displayed = next;
